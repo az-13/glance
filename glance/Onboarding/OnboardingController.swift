@@ -11,7 +11,7 @@
 //
 
 import Foundation
-import Observation
+import Combine
 import AVFoundation
 import AppKit
 import SwiftUI
@@ -118,9 +118,15 @@ enum CameraPermissionState {
     case denied
 }
 
-@Observable
 @MainActor
-final class OnboardingController {
+final class OnboardingController: ObservableObject {
+    // Ventura port: upstream was `@Observable`, where every stored property was tracked but a
+    // view only re-rendered for the ones it actually read. As an `ObservableObject`, *any*
+    // `@Published` write invalidates every observing view, so `@Published` is kept only on state
+    // a view can reach (directly, or through a computed property such as `headTurn`,
+    // `enrollmentInstruction` or `overallEnrollmentProgress`). Private bookkeeping — some of it
+    // rewritten on every camera frame — stays plain so it adds no redraws upstream never did.
+
     let camera = CameraManager()
     let pipeline = FaceRecognitionPipeline()
     private let store = FaceEnrollmentStore.shared
@@ -129,7 +135,9 @@ final class OnboardingController {
     /// Persists the resume point for a true first-run flow on every step change, so
     /// `AppDelegate` can drop a relaunched, mid-onboarding user back where they left off.
     /// Settings-triggered flows never touch this.
-    private(set) var step: OnboardingStep = .intro {
+    @Published private(set) var step: OnboardingStep = .intro {
+        // Ventura port: see `forwardStepChangeToHost()`.
+        willSet { forwardStepChangeToHost() }
         didSet {
             guard isFirstRunFlow else { return }
             if step == .complete {
@@ -148,6 +156,7 @@ final class OnboardingController {
     /// Fires exactly once, after the "You're all set" screen dismisses — either the true
     /// first-run flow (so `AppDelegate` can open Settings only once onboarding UI is gone)
     /// or the standalone post-update notice (so it can resume startup). `nil` otherwise.
+    // Ventura port: not `@Published` — no view reads it (see the note at the top of the class).
     var onFirstRunComplete: (() -> Void)?
 
     /// True when started by `startEnrollmentOnly()` — shows only the guided pose-capture
@@ -215,7 +224,21 @@ final class OnboardingController {
     enum NavDirection { case forward, backward }
     /// Which way the step just changed — read by OnboardingNotchView to
     /// pick the scroll direction for the blur transition.
-    private(set) var navDirection: NavDirection = .forward
+    @Published private(set) var navDirection: NavDirection = .forward
+
+    /// Ventura port: `NotchOverlayView` sizes and shapes the panel from `panelSize` /
+    /// `panelBottomRadius`, which it reads through `NotchOverlayController.content`. Observation
+    /// tracked that nested read, so upstream the panel resized on every step change; an
+    /// `ObservableObject` nested inside another doesn't propagate. Step changes are rare (one per
+    /// navigation), so they're forwarded to the hosting controller the overlay view observes —
+    /// only while this controller is the one on screen. Per-frame enrollment state is deliberately
+    /// not forwarded. Runs in `step`'s `willSet`, inside the same `withAnimation` transaction as
+    /// the change, so the overlay's resize animates exactly as before.
+    private func forwardStepChangeToHost() {
+        let host = NotchOverlayController.shared
+        guard case .onboarding(let hosted) = host.content, hosted === self else { return }
+        host.objectWillChange.send()
+    }
 
     /// Entry point used by Face Lab's "Start Onboarding" button, and by `AppDelegate` at
     /// first launch and whenever the user tries to reach Settings before onboarding is done.
@@ -332,8 +355,8 @@ final class OnboardingController {
 
     // MARK: - Permissions
 
-    private(set) var accessibilityGranted = false
-    private(set) var cameraPermission: CameraPermissionState = .notDetermined
+    @Published private(set) var accessibilityGranted = false
+    @Published private(set) var cameraPermission: CameraPermissionState = .notDetermined
     var bothPermissionsGranted: Bool { accessibilityGranted && cameraPermission == .granted }
 
     private var permissionsPollTask: Task<Void, Never>?
@@ -423,19 +446,19 @@ final class OnboardingController {
     private let stallTimeout: Duration = .seconds(12)
     private let stallRelaxFactor: Float = 0.85
 
-    private(set) var faceDetected = false
-    private(set) var currentYaw: Float?
-    private(set) var currentPitch: Float?
+    @Published private(set) var faceDetected = false
+    @Published private(set) var currentYaw: Float?
+    @Published private(set) var currentPitch: Float?
     /// Whether the last-seen face read as too small to enroll reliably — swaps the pose
     /// instruction for a "move closer" prompt while true.
-    private(set) var isTooFar = false
+    @Published private(set) var isTooFar = false
     /// An extreme head turn is not useful enrollment data. Keep this separate from
     /// `isTooFar`, which describes face distance rather than pose.
-    private(set) var excessiveTurn: ExcessiveTurn?
+    @Published private(set) var excessiveTurn: ExcessiveTurn?
     /// While center is uncaptured and the head is outside the center window, which way to
     /// correct — the only feedback center has, since it has no ring sector to point at.
-    private(set) var centerCorrection: CenterCorrection?
-    private(set) var enrollmentComplete = false
+    @Published private(set) var centerCorrection: CenterCorrection?
+    @Published private(set) var enrollmentComplete = false
 
     enum ExcessiveTurn: Equatable {
         case left, topLeft, up, topRight, right, bottomRight, down, bottomLeft
@@ -469,22 +492,22 @@ final class OnboardingController {
 
     /// Sectors already captured — read by EnrollmentRingView to decide which
     /// ticks are lit.
-    private(set) var capturedPoses: Set<EnrollmentPose> = []
+    @Published private(set) var capturedPoses: Set<EnrollmentPose> = []
     /// False during the opening title — text alone, centered — while the camera starts in
     /// the background. Flipping it slides the text down and fades the camera in.
-    private(set) var cameraRevealed = false
+    @Published private(set) var cameraRevealed = false
     private var revealTask: Task<Void, Never>?
 
     /// Whether pose instructions should be visible in the enroll panel —
     /// false once enrollment completes, ahead of the checkmark sequence.
-    private(set) var guideVisible = false
+    @Published private(set) var guideVisible = false
     /// Whether the camera preview should be visible — faded out as part of
     /// the camera-complete sequence.
-    private(set) var cameraPreviewVisible = true
+    @Published private(set) var cameraPreviewVisible = true
     /// Turns on a beat after `enrollmentComplete` — drives the ticks merging into a ring.
-    private(set) var completionRingVisible = false
+    @Published private(set) var completionRingVisible = false
     /// Whether the completion checkmark should be drawing/shown.
-    private(set) var showCheckmark = false
+    @Published private(set) var showCheckmark = false
 
     private struct CollectedSample {
         let embedding: [Float]
@@ -500,11 +523,11 @@ final class OnboardingController {
     }
     /// Held in memory (not persisted) until the identity has a name; in first-run setup
     /// saving additionally requires the session `finish(password:)` unlocks.
-    private var collectedSamples: [CollectedSample] = []
+    @Published private var collectedSamples: [CollectedSample] = []
     private var sampleCounts: [EnrollmentPose: Int] = [:]
     /// The user's natural head pose, averaged from the center samples — `nil` until center
     /// is captured. Already clamped so every direction stays reachable inside the caps.
-    private var neutralPose: (yaw: Float, pitch: Float)?
+    @Published private var neutralPose: (yaw: Float, pitch: Float)?
     /// The best frame seen so far in the current best-of window.
     private struct PendingCandidate {
         var sample: CollectedSample
@@ -515,7 +538,7 @@ final class OnboardingController {
     private var lastCommitAt: [EnrollmentPose: ContinuousClock.Instant] = [:]
     private var isProcessingFrame = false
     /// Reset on every committed sample; drives the stall relaxation.
-    private var lastProgressAt: ContinuousClock.Instant = .now
+    @Published private var lastProgressAt: ContinuousClock.Instant = .now
     /// Set once in `beginEnrollment()` so only the very start is held back.
     private var captureReadyAt: ContinuousClock.Instant = .now
 
@@ -603,8 +626,8 @@ final class OnboardingController {
     // MARK: - Naming
 
     /// Bound directly by `NameStepView`; pre-filled by whichever entry point started the flow.
-    var pendingName: String = ""
-    private(set) var nameError: String?
+    @Published var pendingName: String = ""
+    @Published private(set) var nameError: String?
 
     /// Naming is the last input in an add/recapture flow, but only the
     /// halfway point of first-run setup, where the password still follows.
@@ -612,8 +635,8 @@ final class OnboardingController {
 
     // MARK: - Password
 
-    private(set) var passwordError: String?
-    private(set) var isSavingPassword = false
+    @Published private(set) var passwordError: String?
+    @Published private(set) var isSavingPassword = false
 
     init(
         isEnrollmentOnly: Bool = false,
@@ -864,7 +887,7 @@ final class OnboardingController {
 
     /// Devices offered by the picker — refreshed when the step appears, since a camera
     /// can be plugged in after the app launched.
-    private(set) var cameraDevices: [CameraDevice] = []
+    @Published private(set) var cameraDevices: [CameraDevice] = []
 
     func refreshCameraDevices() {
         cameraDevices = CameraDeviceCatalog.availableDevices()
@@ -923,15 +946,32 @@ final class OnboardingController {
 
     // MARK: - Guided enrollment
 
+    /// Ventura port: replaces upstream's `withObservationTracking` loop (macOS 14+) — see
+    /// `observeFrames()`.
+    private var frameObservation: AnyCancellable?
+    /// Set while a hop to process the newest frame is queued; further frames arriving before it
+    /// runs are coalesced into it.
+    private var frameHopScheduled = false
+
     private func observeFrames() {
-        withObservationTracking {
-            _ = camera.currentFrame
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                self?.observeFrames()
-                await self?.processEnrollFrame()
+        // Ventura port: upstream registered a one-shot `withObservationTracking` on
+        // `camera.currentFrame` and, on change, hopped to a new main-actor task that re-registered
+        // and then processed the frame. `$currentFrame` is the Combine equivalent: it fires in
+        // willSet like Observation's onChange (so the new frame isn't readable yet), hence the same
+        // deferred hop before `processEnrollFrame()` reads it. `frameHopScheduled` reproduces the
+        // one-shot registration — at most one hop in flight, extra frames before it runs coalesce.
+        // `currentFrame` is only ever written on the main actor, so this sink runs there too.
+        frameObservation = camera.$currentFrame
+            .dropFirst()
+            .sink { [weak self] _ in
+                guard let self, !self.frameHopScheduled else { return }
+                self.frameHopScheduled = true
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.frameHopScheduled = false
+                    await self.processEnrollFrame()
+                }
             }
-        }
     }
 
     private func processEnrollFrame() async {

@@ -32,7 +32,7 @@ enum ArcFaceEmbedderError: LocalizedError {
     }
 }
 
-nonisolated final class ArcFaceEmbedder: FaceEmbedder, @unchecked Sendable {
+final class ArcFaceEmbedder: FaceEmbedder, @unchecked Sendable {
     nonisolated let name = "ArcFace (w600k_mbf)"
     nonisolated let modelIdentifier = "arcface-w600k_mbf-v1"
     nonisolated let embeddingDimension = 512
@@ -71,11 +71,24 @@ nonisolated final class ArcFaceEmbedder: FaceEmbedder, @unchecked Sendable {
     /// competed with the window server for the same frame deadlines. Macs without one (Intel) keep `.all`, since CPU-only
     /// inference there would slow recognition down.
     private static var preferredComputeUnits: MLComputeUnits {
-        let hasNeuralEngine = MLModel.availableComputeDevices.contains { device in
-            if case .neuralEngine = device { return true }
-            return false
-        }
         return hasNeuralEngine ? .cpuAndNeuralEngine : .all
+    }
+
+    /// Ventura port: `MLModel.availableComputeDevices` is macOS 14+. macOS 13 has no API to ask, but every Apple Silicon
+    /// Mac has a Neural Engine and no Intel Mac does, so the architecture this slice runs as answers the same question
+    /// (an x86_64 build under Rosetta reports none, so it keeps `.all` — same as an Intel Mac).
+    private static var hasNeuralEngine: Bool {
+        if #available(macOS 14.0, *) {
+            return MLModel.availableComputeDevices.contains { device in
+                if case .neuralEngine = device { return true }
+                return false
+            }
+        }
+        #if arch(arm64)
+        return true
+        #else
+        return false
+        #endif
     }
 
     /// Both names are checked in case the file was added under a different name.

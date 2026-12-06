@@ -152,7 +152,7 @@ final class SpaceKeyMonitor {
         guard fallbackTimer == nil else { return }
         lastKeyDownAge = Self.secondsSinceLastKeyDown()
         let timer = Timer(timeInterval: Self.fallbackPollInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.pollKeyDownCounter() }
+            MainActor.assumeIsolatedCompat { self?.pollKeyDownCounter() }
         }
         RunLoop.main.add(timer, forMode: .common)
         fallbackTimer = timer

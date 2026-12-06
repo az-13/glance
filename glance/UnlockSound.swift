@@ -53,7 +53,7 @@ enum UnlockSound {
         let center = DistributedNotificationCenter.default()
         for name in unlockSignals {
             observers.append(center.addObserver(forName: Notification.Name(name), object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { handleUnlockSignal() }
+                MainActor.assumeIsolatedCompat { handleUnlockSignal() }
             })
         }
     }

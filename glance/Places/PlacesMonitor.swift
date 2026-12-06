@@ -14,7 +14,7 @@
 import AppKit
 import CoreLocation
 import CoreWLAN
-import Observation
+import Combine
 import os
 
 enum PlacesTrustReason: Equatable {
@@ -51,16 +51,15 @@ enum PlacesError: LocalizedError {
     }
 }
 
-@Observable
 @MainActor
-final class PlacesMonitor {
-    private(set) var authorization: CLAuthorizationStatus
-    private(set) var currentSSID: String?
+final class PlacesMonitor: ObservableObject {
+    @Published private(set) var authorization: CLAuthorizationStatus
+    @Published private(set) var currentSSID: String?
     /// Only fixes taken since the last wake are kept — one from before sleep may be from somewhere else entirely.
-    private(set) var lastFix: CLLocation?
-    private(set) var gate: PlacesGate = .notRequired
+    @Published private(set) var lastFix: CLLocation?
+    @Published private(set) var gate: PlacesGate = .notRequired
     /// Set by "Turn on" while Location access is still undecided or denied; finishes turning on once access is granted.
-    private(set) var isTurnOnPending = false
+    @Published private(set) var isTurnOnPending = false
 
     /// The only thing the unlock path reads.
     var allowsUnlock: Bool {
@@ -81,29 +80,33 @@ final class PlacesMonitor {
     }
 
     /// For AppKit code (the status item) that follows the gate without observing.
-    @ObservationIgnored var onGateChanged: (() -> Void)?
+    var onGateChanged: (() -> Void)?
 
-    @ObservationIgnored private let locationManager = CLLocationManager()
-    @ObservationIgnored private let locationDelegate = LocationDelegateProxy()
-    @ObservationIgnored private let wifiDelegate = WiFiEventProxy()
-    @ObservationIgnored private var isMonitoringWiFi = false
-    @ObservationIgnored private var isMonitoringSignificantChanges = false
-    @ObservationIgnored private var workspaceObservers: [NSObjectProtocol] = []
-    @ObservationIgnored private var distributedObservers: [NSObjectProtocol] = []
+    private let locationManager = CLLocationManager()
+    private let locationDelegate = LocationDelegateProxy()
+    private let wifiDelegate = WiFiEventProxy()
+    private var isMonitoringWiFi = false
+    private var isMonitoringSignificantChanges = false
+    private var workspaceObservers: [NSObjectProtocol] = []
+    private var distributedObservers: [NSObjectProtocol] = []
 
     /// Between `willSleep` and wake nothing about where the Mac is can be trusted.
-    @ObservationIgnored private var isAsleep = false
+    private var isAsleep = false
     /// Fixes older than this are from before the most recent wake (or launch) and are ignored.
-    @ObservationIgnored private var lastWakeAt = Date()
+    private var lastWakeAt = Date()
     /// Keeps the gate on `.pending` (rather than `.untrusted`) for a short while after wake, purely for display.
-    @ObservationIgnored private var isSettlingAfterWake = false
-    @ObservationIgnored private var settleTask: Task<Void, Never>?
+    private var isSettlingAfterWake = false
+    private var settleTask: Task<Void, Never>?
     private static let wakeSettleDuration: Duration = .seconds(15)
     /// For the "wake → network name available" timing log.
-    @ObservationIgnored private var wakeInstant: ContinuousClock.Instant?
+    private var wakeInstant: ContinuousClock.Instant?
+
+    /// Ventura port: the Combine stand-in for upstream's `withObservationTracking` loop (see `observeSettings`).
+    private var settingsCancellables: Set<AnyCancellable> = []
+    private var isSettingsChangeQueued = false
 
     /// Callers of `freshFix()` waiting on the next location update.
-    @ObservationIgnored private var fixWaiters: [UUID: CheckedContinuation<CLLocation, Error>] = [:]
+    private var fixWaiters: [UUID: CheckedContinuation<CLLocation, Error>] = [:]
     private static let fixTimeout: Duration = .seconds(15)
 
     private static let logger = Logger(subsystem: "com.jonathan.glance", category: "places")
@@ -135,7 +138,7 @@ final class PlacesMonitor {
         } else {
             isTurnOnPending = true
             if authorization == .notDetermined {
-                NSApp.activate()
+                NSApp.activateCompat()
                 locationManager.requestWhenInUseAuthorization()
             } else {
                 openLocationSettings()
@@ -215,11 +218,16 @@ final class PlacesMonitor {
         }
         let id = UUID()
         return try await withCheckedThrowingContinuation { continuation in
-            fixWaiters[id] = continuation
-            locationManager.requestLocation()
-            Task { [weak self] in
-                try? await Task.sleep(for: Self.fixTimeout)
-                self?.fixWaiters.removeValue(forKey: id)?.resume(throwing: PlacesError.noFix)
+            // Ventura port: Swift 5.9's `withCheckedThrowingContinuation` has no `isolation:` parameter, so its body isn't
+            // treated as main-actor code even though it runs synchronously right here on the main actor. Assert that and
+            // run the original body unchanged (the timeout Task inherits the main actor, as upstream).
+            MainActor.assumeIsolatedCompat {
+                fixWaiters[id] = continuation
+                locationManager.requestLocation()
+                Task { [weak self] in
+                    try? await Task.sleep(for: Self.fixTimeout)
+                    self?.fixWaiters.removeValue(forKey: id)?.resume(throwing: PlacesError.noFix)
+                }
             }
         }
     }
@@ -294,18 +302,18 @@ final class PlacesMonitor {
         workspaceObservers.append(workspace.addObserver(
             forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleWillSleep() }
+            MainActor.assumeIsolatedCompat { self?.handleWillSleep() }
         })
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification] {
             workspaceObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.handleWake() }
+                MainActor.assumeIsolatedCompat { self?.handleWake() }
             })
         }
         // Refreshing on lock means the cached answer is as current as possible right when it's about to be needed.
         distributedObservers.append(DistributedNotificationCenter.default().addObserver(
             forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
+            MainActor.assumeIsolatedCompat {
                 self?.refreshSSID()
                 self?.requestLocationIfNeeded()
             }
@@ -341,20 +349,29 @@ final class PlacesMonitor {
     }
 
     /// Re-subscribes on every change — `withObservationTracking` only fires once per registration.
+    ///
+    /// Ventura port: `withObservationTracking` is macOS 14+, so the same three settings are observed through their
+    /// `@Published` publishers. They fire in willSet, as the original `onChange` did, so the work stays deferred to a
+    /// main-actor Task that reads the new values; changes arriving before that Task runs fold into it, just as they did
+    /// while the original registration was spent.
     private func observeSettings() {
-        withObservationTracking {
-            let settings = GlanceSettings.shared
-            _ = settings.placesEnabled
-            _ = settings.trustedNetworks
-            _ = settings.trustedLocations
-        } onChange: { [weak self] in
+        let settings = GlanceSettings.shared
+        Publishers.Merge3(
+            settings.$placesEnabled.dropFirst().map { _ in () },
+            settings.$trustedNetworks.dropFirst().map { _ in () },
+            settings.$trustedLocations.dropFirst().map { _ in () }
+        )
+        .sink { [weak self] in
+            guard let self, !self.isSettingsChangeQueued else { return }
+            self.isSettingsChangeQueued = true
             Task { @MainActor [weak self] in
-                self?.observeSettings()
+                self?.isSettingsChangeQueued = false
                 self?.applyMonitoringState()
                 self?.refreshSSID()
                 self?.requestLocationIfNeeded()
             }
         }
+        .store(in: &settingsCancellables)
     }
 
     /// Wi-Fi events and significant-change location updates only run while there's something to check.
@@ -428,26 +445,27 @@ final class PlacesMonitor {
 
 /// Core Location calls back on the thread the manager was created on — the main thread here (`PlacesMonitor` is
 /// main-actor) — so handlers run synchronously via `assumeIsolated`.
-private nonisolated final class LocationDelegateProxy: NSObject, CLLocationManagerDelegate, @unchecked Sendable {
+/// (Ventura port: `assumeIsolatedCompat`, the shared back-port of the macOS 14 API.)
+private final class LocationDelegateProxy: NSObject, CLLocationManagerDelegate, @unchecked Sendable {
     @MainActor var onAuthorizationChange: (() -> Void)?
     @MainActor var onLocations: (([CLLocation]) -> Void)?
     @MainActor var onFailure: ((Error) -> Void)?
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        MainActor.assumeIsolated { onAuthorizationChange?() }
+        MainActor.assumeIsolatedCompat { onAuthorizationChange?() }
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        MainActor.assumeIsolated { onLocations?(locations) }
+        MainActor.assumeIsolatedCompat { onLocations?(locations) }
     }
 
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        MainActor.assumeIsolated { onFailure?(error) }
+        MainActor.assumeIsolatedCompat { onFailure?(error) }
     }
 }
 
 /// CoreWLAN delivers events on its own queue; they're only a "something changed" signal, so hop to main and re-read.
-private nonisolated final class WiFiEventProxy: NSObject, CWEventDelegate, @unchecked Sendable {
+private final class WiFiEventProxy: NSObject, CWEventDelegate, @unchecked Sendable {
     @MainActor var onChange: (() -> Void)?
 
     func ssidDidChangeForWiFiInterface(withName interfaceName: String) {

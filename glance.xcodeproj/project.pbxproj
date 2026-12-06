@@ -3,284 +3,651 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 54;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		17280C29A9398CBFDE0080BF /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 020486DA199A87C9F636359E /* Sparkle */; };
+		02676A452BB38F0C14098E1F /* IntroNotchSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC07C98AD19BA3E0EC019E8C /* IntroNotchSweep.swift */; };
+		05544745F598A5B8845EEF53 /* FaceEmbedder.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD8824A7E56D1E0C759A79A3 /* FaceEmbedder.swift */; };
+		057F263CCDC8CA0471085A9F /* PlacesHeaderButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = A113E38F4E620A594F68D260 /* PlacesHeaderButton.swift */; };
+		0D330B65BA36A1EE4B230791 /* POCController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AD2FE2C3DB27284389E8634 /* POCController.swift */; };
+		0EFB864464AF308E2A82CCD9 /* GlanceTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA498E31D692B2D37B9448ED /* GlanceTheme.swift */; };
+		103CF2CAE1329BCE86585989 /* ArcFaceEmbedder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D63596BD9446E2CA9BBA0561 /* ArcFaceEmbedder.swift */; };
+		1168A68BB7619F1FB6061F03 /* unlockstatic.png in Resources */ = {isa = PBXBuildFile; fileRef = E6C0E95F8CAE16E37B78C95A /* unlockstatic.png */; };
+		126D020AF4186F60D3D9E945 /* SecureCredentialManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01D59691D68010BBCE787C35 /* SecureCredentialManager.swift */; };
+		13868DEBCB479327E85FE138 /* AnimatedCheckmark.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB4E23AE6C933EB57C34128B /* AnimatedCheckmark.swift */; };
+		15236AF0253F2770EFCED705 /* FaceDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FABA54E697B798562BCCA15 /* FaceDetector.swift */; };
+		17BFDE44BC2A95E1A8D33967 /* UpdaterController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 608162EEE0A93452D2CAB67E /* UpdaterController.swift */; };
+		182D8F73726FC6551EB401D1 /* PlacesNoticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F3322569FD35E934AC9F8E1 /* PlacesNoticeView.swift */; };
+		1C118F800FD5CDB35F9590CF /* NotchWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EBD931ABAD0F740A306413 /* NotchWindow.swift */; };
+		222F398D8ECB83E07868169D /* SettingsPager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28E66F3ECC1525F2FF74CB83 /* SettingsPager.swift */; };
+		237FBB28E8C4B8701221179C /* SessionAutoLocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 276E093E2BB3789F7DCB96BB /* SessionAutoLocker.swift */; };
+		241C1590C7691F686ECEC591 /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B2D46836A8A182497EFA04 /* AppEnvironment.swift */; };
+		2676DAA75BC1BFD84CF8075B /* PermissionMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3864CD75AE902A0086788D6C /* PermissionMonitor.swift */; };
+		2757BD989B41F78F41C1AE92 /* LivenessFeatures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 66283C83FFFB761EC7CAE205 /* LivenessFeatures.swift */; };
+		28C74B91AB467A25E7561D38 /* CameraSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1ACF842CFD28746E3FB8D3E /* CameraSettingsPage.swift */; };
+		3745D72320732C49D92218E0 /* unlocksound.wav in Resources */ = {isa = PBXBuildFile; fileRef = BDDF6A6EC1D53AB0310A748B /* unlocksound.wav */; };
+		398E7A5D912C37FC7C2ADD30 /* ScanAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615A48D1E0F3DBA8987F8031 /* ScanAnimationView.swift */; };
+		3D57960019864C14D8D5D474 /* FaceEnrollmentStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17220EB9565E3558177095B0 /* FaceEnrollmentStore.swift */; };
+		4208AA51608D10E3418F8339 /* SpaceKeyMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = D75390BDD2EAB5F615A2BE1B /* SpaceKeyMonitor.swift */; };
+		433506B5A7D96154FA6A88CF /* FaceLabController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0EB836D053CEA0FC95195C /* FaceLabController.swift */; };
+		4B351FBBC031AD5207B6BF31 /* NotchSkyLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = 446C8CD0DAAC572F4FF0B204 /* NotchSkyLight.swift */; };
+		4B5E427CEF2D6FC096147BEE /* LoopingVideoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B6FB1BA8F98108C9B417FA /* LoopingVideoView.swift */; };
+		4BCFABFABC01724F9D50A742 /* glanceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DDF5FB5C12964C1701295A3 /* glanceApp.swift */; };
+		4E8227061FEFF0259F8C9F32 /* logoanimation.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 36B482E27E48D4EE51EEC3A7 /* logoanimation.mp4 */; };
+		4EE9AC3A1AEF0609487C7D7D /* IntroSweepWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2D530422E073A5FA0DB8C2F /* IntroSweepWindowController.swift */; };
+		53048A5732E0F510ECD6C401 /* NotchShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95DE9E00EF242AE552BE44A /* NotchShape.swift */; };
+		570776FB7E7BD945FE2EC6C2 /* CameraPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E6B2EEBCFB7AE82E68FAE2 /* CameraPreviewView.swift */; };
+		5885223B3BE12352C4C4F7A9 /* NotchGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 637B91C30EBA04B80F230E9C /* NotchGeometry.swift */; };
+		5BEB5F6B7073CAE89F693F42 /* MinimalUnlockView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20664F54270D52C633D7DD0F /* MinimalUnlockView.swift */; };
+		5D8405A279EBA0F47EDC022A /* SessionLockButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05B1D24AB945E9A66B1436AE /* SessionLockButton.swift */; };
+		63A7404253CC265A0F26F806 /* GlanceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C66FFB532C932D34B944DA /* GlanceSettings.swift */; };
+		649D8D486FA9E416ED8D7632 /* AboutSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E07F52AD0F45D9DC5540F2A5 /* AboutSettingsPage.swift */; };
+		652079CC1AED4A092D82F918 /* YourFaceSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE84569259C4ADD8C6172837 /* YourFaceSettingsPage.swift */; };
+		65238ACA0DC9FC44CDBC9D43 /* GlareCue.swift in Sources */ = {isa = PBXBuildFile; fileRef = CDC6F83AAF5F81270E36D879 /* GlareCue.swift */; };
+		661A9A64B1453B185CF04210 /* FaceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB0E5698196195889B32D57 /* FaceLabView.swift */; };
+		67D68D5C032527BF530B8925 /* OnboardingStepViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E64730239D04536CFAC88101 /* OnboardingStepViews.swift */; };
+		699B792FF571E0948D3CDA2C /* NotchPanelStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79821F879863385ED30F809C /* NotchPanelStyle.swift */; };
+		6B3E6CA1379039993468EFC5 /* SettingsMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC8CDA77CDAC80C4E64BCFDE /* SettingsMetrics.swift */; };
+		71F9662CC557D13221BBBB87 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AF9A06F196061A82C703AD63 /* Assets.xcassets */; };
+		73751C274A5E5A1381339E99 /* SettingsEasterEgg.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ADE8DB324437FFA3408972A /* SettingsEasterEgg.swift */; };
+		74A305A4D94294517590ACF1 /* UnlockSound.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86D0436A2619A2C9B65A15D5 /* UnlockSound.swift */; };
+		760E05681724F880CCA280F0 /* FaceRecognitionPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15862A56259A58B15D9AAE60 /* FaceRecognitionPipeline.swift */; };
+		7A190FA5D985AC44698E326C /* FaceUnlockCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D594D1127EE58AFC1CBE005 /* FaceUnlockCoordinator.swift */; };
+		7A40BA52BB83D664AB31A516 /* idleanimation2.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = AB0C069AFDB1630EC51EFCCF /* idleanimation2.mp4 */; };
+		7C5E7ABBE9220DE4DFB2BF6B /* KeychainManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A49CEBF4C154FE55A782868 /* KeychainManager.swift */; };
+		85086A18508E96AA9907A115 /* TrustedPlace.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D2CDA0EAA013180F1777363 /* TrustedPlace.swift */; };
+		87B69C321EE740886A722963 /* RecognitionSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20DB0588D4A90FB10F01E6E2 /* RecognitionSettingsPage.swift */; };
+		897844F8C75390220E663D4E /* OnboardingMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C5FB706AA55537D5D4A043 /* OnboardingMetrics.swift */; };
+		89DD3498CA47CB48F68F7F15 /* OnboardingNotchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38E2B125D54FFBEEA2D5EDC3 /* OnboardingNotchView.swift */; };
+		8D74CED44FB4A6550B78843A /* SecureFaceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21F104F7AD600B2FCBAB55A9 /* SecureFaceStore.swift */; };
+		8DD00CA6EDAA9FF64AF03971 /* GeneralSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944A9BDB9C22727FA50EAEF7 /* GeneralSettingsPage.swift */; };
+		8E76E63D146D81B571604142 /* CollapseTransition.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57851FC7C28C526107AE4F2C /* CollapseTransition.swift */; };
+		91A130F8DE98A09B6CB94CD9 /* LightRibbon.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59DED81018B95E139322E279 /* LightRibbon.swift */; };
+		992798CC3360CBC1125AF74D /* GlareCueExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C66D6E70B2BE5412F29957C /* GlareCueExtractor.swift */; };
+		9B4EA756525DF73195CF3D7E /* SettingsWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB6FCFAB97405AC42C15FC0D /* SettingsWindowView.swift */; };
+		9D68D3FEB2DC10B0EDDE03A0 /* ScrollEdgeEffect.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78D82FF3E85646143C2373AF /* ScrollEdgeEffect.swift */; };
+		9EC9345B4CB697965EC5F892 /* idleanimation.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 66EA35CF5973EE06F71168CB /* idleanimation.mp4 */; };
+		9F88E413743F3676E6CDF636 /* unlockanimation.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = 5A7928286745D1CF4EA6A80C /* unlockanimation.mp4 */; };
+		A20E327DE230CB571D49251F /* PasswordSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6A30F791147881F282B8066 /* PasswordSettingsPage.swift */; };
+		A438FD52FEC413F3368FE52B /* OnboardingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BF3B5818CCAC3829A02C2E9 /* OnboardingController.swift */; };
+		A736223018F6536D20EFD05F /* SettingsTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C9C15A991CA6B3D1565385A /* SettingsTab.swift */; };
+		A9685BB9CB70F2D9B3D2D22B /* NotchWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86F4D06CABBDF5CE6160F6D6 /* NotchWindowController.swift */; };
+		ACF64D86A41EC3A7EF5CBEA6 /* unsuccessfulunlockanimation.mp4 in Resources */ = {isa = PBXBuildFile; fileRef = C1D41E77817F0B5135CDF042 /* unsuccessfulunlockanimation.mp4 */; };
+		AE822A14277FA8BDE33BFE1C /* LockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86B63282C70B8D4079B0EAA2 /* LockMonitor.swift */; };
+		B0EC212331E2D91E1A4AFD4B /* LivenessCues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E81A2E827A17D819AB5105 /* LivenessCues.swift */; };
+		B8707E95D63607AC1D28D569 /* OnboardingControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E60C2D89C5E3914478B4314F /* OnboardingControls.swift */; };
+		BC6BEE7245134C40EFF5F2A2 /* LivenessAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E0C1A2B2ADDB4C85203476D /* LivenessAnalyzer.swift */; };
+		BD81BB369A65FA2BE99FF5BF /* NotchOverlayController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCDDD5BC17ED800F908F6D26 /* NotchOverlayController.swift */; };
+		BEB27B8F36D1BF238EC757DF /* LaunchAtLogin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 670C1F511C7D58C9F3B237D5 /* LaunchAtLogin.swift */; };
+		BEE4D061A8A984230607CE9B /* ArcFace.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = C3484F613013A50DEE494A92 /* ArcFace.mlpackage */; };
+		C0DA90A82583C321206F27E3 /* VenturaCompat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E0E811C4587425551AA6281 /* VenturaCompat.swift */; };
+		C1C95B1B27DBB94B00933690 /* LandmarkGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9C5A9024327A8018F1586AD /* LandmarkGeometry.swift */; };
+		C3093D7F24276EC9F4B1D967 /* NotchOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CA254B5FBD4E19C656F01A8 /* NotchOverlayView.swift */; };
+		C31FA02F934DFEA23520D909 /* GeometryLiveness.swift in Sources */ = {isa = PBXBuildFile; fileRef = 135E0A5D75FF1E699A947C89 /* GeometryLiveness.swift */; };
+		C35FEB6556DD2627EB204B69 /* LivenessScoring.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46B9D5B36E3C96291E8D5F44 /* LivenessScoring.swift */; };
+		CA411C66D4DC2503BB5356C4 /* CameraManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA4B09496D98C8EE9D05301 /* CameraManager.swift */; };
+		CBD3529D4F4744C03A5E19C5 /* SettingsControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = E96E93BCFCE67A5B120ECE0D /* SettingsControls.swift */; };
+		D23EC23CBD2E7BD481059BCF /* SettingsPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 896957EBD2CDA1139F032EAC /* SettingsPopup.swift */; };
+		D7D68D00619BB166BC87B8BC /* GlanceDataReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A160AEE45499813889EB83A1 /* GlanceDataReset.swift */; };
+		DAEED9A827CFEFE12443DB1F /* FaceAligner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74620A55BA910DA9B49EF25A /* FaceAligner.swift */; };
+		DC178E55EA1FE63B273DE05D /* PlacesSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D22BA814AEB2B8958756DD3 /* PlacesSettingsPage.swift */; };
+		DE001B868DF18F53EC34B563 /* PlacesMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8A7C39C8D7607A4B3976EB3 /* PlacesMonitor.swift */; };
+		E301D51AB5EC3C2A5CF31FE0 /* SettingsTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 764301C0C86A0DB629134CD0 /* SettingsTabBar.swift */; };
+		E5011D4510CE1C72AE329FD8 /* CameraDeviceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4C9B202A9FF3AB44D521377 /* CameraDeviceCatalog.swift */; };
+		EA7B31F2B436029DA6CBCD26 /* EnrollmentRingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E16A2D71C5829AFBDC78283D /* EnrollmentRingView.swift */; };
+		EC0BD853333BF8124A581E59 /* SettingsLightSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8479544123A0F911DBEC821C /* SettingsLightSweep.swift */; };
+		F0319A986210FB6AFDC05670 /* glance-logo.svg in Resources */ = {isa = PBXBuildFile; fileRef = 7B7BFA830B3F2F828BBCC1A4 /* glance-logo.svg */; };
+		F1C9AEBC10CECD8D4FDC1D35 /* DeviceBezelDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = FDBAD4AD15FC1919165FA6BA /* DeviceBezelDetector.swift */; };
+		FC3A97271382B5CF6274AF4B /* KeystrokeInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = C253C9740FE0A5D77F994569 /* KeystrokeInjector.swift */; };
+		FF7CB90CC814449B5E6F6B01 /* EdgeLightController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E86BF0603ABDEB864F5F9DD6 /* EdgeLightController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		601C493C300FFC8400D3DE9D /* glance.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = glance.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		01D59691D68010BBCE787C35 /* SecureCredentialManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureCredentialManager.swift; sourceTree = "<group>"; };
+		02E81A2E827A17D819AB5105 /* LivenessCues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivenessCues.swift; sourceTree = "<group>"; };
+		05B1D24AB945E9A66B1436AE /* SessionLockButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLockButton.swift; sourceTree = "<group>"; };
+		0BF3B5818CCAC3829A02C2E9 /* OnboardingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingController.swift; sourceTree = "<group>"; };
+		0EA650EC2B70638D50F136CF /* glance.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = glance.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0EB0E5698196195889B32D57 /* FaceLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceLabView.swift; sourceTree = "<group>"; };
+		135E0A5D75FF1E699A947C89 /* GeometryLiveness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeometryLiveness.swift; sourceTree = "<group>"; };
+		15862A56259A58B15D9AAE60 /* FaceRecognitionPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceRecognitionPipeline.swift; sourceTree = "<group>"; };
+		17220EB9565E3558177095B0 /* FaceEnrollmentStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceEnrollmentStore.swift; sourceTree = "<group>"; };
+		1A49CEBF4C154FE55A782868 /* KeychainManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainManager.swift; sourceTree = "<group>"; };
+		1F3322569FD35E934AC9F8E1 /* PlacesNoticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesNoticeView.swift; sourceTree = "<group>"; };
+		20664F54270D52C633D7DD0F /* MinimalUnlockView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinimalUnlockView.swift; sourceTree = "<group>"; };
+		20DB0588D4A90FB10F01E6E2 /* RecognitionSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecognitionSettingsPage.swift; sourceTree = "<group>"; };
+		21F104F7AD600B2FCBAB55A9 /* SecureFaceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureFaceStore.swift; sourceTree = "<group>"; };
+		276E093E2BB3789F7DCB96BB /* SessionAutoLocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionAutoLocker.swift; sourceTree = "<group>"; };
+		28E66F3ECC1525F2FF74CB83 /* SettingsPager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPager.swift; sourceTree = "<group>"; };
+		2CA254B5FBD4E19C656F01A8 /* NotchOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchOverlayView.swift; sourceTree = "<group>"; };
+		2DA4B09496D98C8EE9D05301 /* CameraManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraManager.swift; sourceTree = "<group>"; };
+		2E0E811C4587425551AA6281 /* VenturaCompat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VenturaCompat.swift; sourceTree = "<group>"; };
+		36B482E27E48D4EE51EEC3A7 /* logoanimation.mp4 */ = {isa = PBXFileReference; path = logoanimation.mp4; sourceTree = "<group>"; };
+		3864CD75AE902A0086788D6C /* PermissionMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionMonitor.swift; sourceTree = "<group>"; };
+		38E2B125D54FFBEEA2D5EDC3 /* OnboardingNotchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingNotchView.swift; sourceTree = "<group>"; };
+		3B0EB836D053CEA0FC95195C /* FaceLabController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceLabController.swift; sourceTree = "<group>"; };
+		3D594D1127EE58AFC1CBE005 /* FaceUnlockCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceUnlockCoordinator.swift; sourceTree = "<group>"; };
+		446C8CD0DAAC572F4FF0B204 /* NotchSkyLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchSkyLight.swift; sourceTree = "<group>"; };
+		46B9D5B36E3C96291E8D5F44 /* LivenessScoring.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivenessScoring.swift; sourceTree = "<group>"; };
+		57851FC7C28C526107AE4F2C /* CollapseTransition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollapseTransition.swift; sourceTree = "<group>"; };
+		59DED81018B95E139322E279 /* LightRibbon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightRibbon.swift; sourceTree = "<group>"; };
+		5A7928286745D1CF4EA6A80C /* unlockanimation.mp4 */ = {isa = PBXFileReference; path = unlockanimation.mp4; sourceTree = "<group>"; };
+		5DDF5FB5C12964C1701295A3 /* glanceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = glanceApp.swift; sourceTree = "<group>"; };
+		5E0C1A2B2ADDB4C85203476D /* LivenessAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivenessAnalyzer.swift; sourceTree = "<group>"; };
+		608162EEE0A93452D2CAB67E /* UpdaterController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterController.swift; sourceTree = "<group>"; };
+		615A48D1E0F3DBA8987F8031 /* ScanAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanAnimationView.swift; sourceTree = "<group>"; };
+		637B91C30EBA04B80F230E9C /* NotchGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchGeometry.swift; sourceTree = "<group>"; };
+		66283C83FFFB761EC7CAE205 /* LivenessFeatures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LivenessFeatures.swift; sourceTree = "<group>"; };
+		66EA35CF5973EE06F71168CB /* idleanimation.mp4 */ = {isa = PBXFileReference; path = idleanimation.mp4; sourceTree = "<group>"; };
+		670C1F511C7D58C9F3B237D5 /* LaunchAtLogin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchAtLogin.swift; sourceTree = "<group>"; };
+		6AD2FE2C3DB27284389E8634 /* POCController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = POCController.swift; sourceTree = "<group>"; };
+		74620A55BA910DA9B49EF25A /* FaceAligner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceAligner.swift; sourceTree = "<group>"; };
+		764301C0C86A0DB629134CD0 /* SettingsTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTabBar.swift; sourceTree = "<group>"; };
+		78D82FF3E85646143C2373AF /* ScrollEdgeEffect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollEdgeEffect.swift; sourceTree = "<group>"; };
+		79821F879863385ED30F809C /* NotchPanelStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchPanelStyle.swift; sourceTree = "<group>"; };
+		7B7BFA830B3F2F828BBCC1A4 /* glance-logo.svg */ = {isa = PBXFileReference; path = "glance-logo.svg"; sourceTree = "<group>"; };
+		7D22BA814AEB2B8958756DD3 /* PlacesSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesSettingsPage.swift; sourceTree = "<group>"; };
+		7D2CDA0EAA013180F1777363 /* TrustedPlace.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrustedPlace.swift; sourceTree = "<group>"; };
+		8479544123A0F911DBEC821C /* SettingsLightSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsLightSweep.swift; sourceTree = "<group>"; };
+		86B63282C70B8D4079B0EAA2 /* LockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockMonitor.swift; sourceTree = "<group>"; };
+		86D0436A2619A2C9B65A15D5 /* UnlockSound.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnlockSound.swift; sourceTree = "<group>"; };
+		86F4D06CABBDF5CE6160F6D6 /* NotchWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindowController.swift; sourceTree = "<group>"; };
+		896957EBD2CDA1139F032EAC /* SettingsPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsPopup.swift; sourceTree = "<group>"; };
+		8FABA54E697B798562BCCA15 /* FaceDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceDetector.swift; sourceTree = "<group>"; };
+		944A9BDB9C22727FA50EAEF7 /* GeneralSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GeneralSettingsPage.swift; sourceTree = "<group>"; };
+		96E6B2EEBCFB7AE82E68FAE2 /* CameraPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPreviewView.swift; sourceTree = "<group>"; };
+		9ADE8DB324437FFA3408972A /* SettingsEasterEgg.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsEasterEgg.swift; sourceTree = "<group>"; };
+		9C66D6E70B2BE5412F29957C /* GlareCueExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlareCueExtractor.swift; sourceTree = "<group>"; };
+		9C9C15A991CA6B3D1565385A /* SettingsTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsTab.swift; sourceTree = "<group>"; };
+		A113E38F4E620A594F68D260 /* PlacesHeaderButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesHeaderButton.swift; sourceTree = "<group>"; };
+		A160AEE45499813889EB83A1 /* GlanceDataReset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceDataReset.swift; sourceTree = "<group>"; };
+		A8B2D46836A8A182497EFA04 /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		AA498E31D692B2D37B9448ED /* GlanceTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceTheme.swift; sourceTree = "<group>"; };
+		AB0C069AFDB1630EC51EFCCF /* idleanimation2.mp4 */ = {isa = PBXFileReference; path = idleanimation2.mp4; sourceTree = "<group>"; };
+		AB4E23AE6C933EB57C34128B /* AnimatedCheckmark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnimatedCheckmark.swift; sourceTree = "<group>"; };
+		AC8CDA77CDAC80C4E64BCFDE /* SettingsMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMetrics.swift; sourceTree = "<group>"; };
+		AD8824A7E56D1E0C759A79A3 /* FaceEmbedder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceEmbedder.swift; sourceTree = "<group>"; };
+		AF9A06F196061A82C703AD63 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1ACF842CFD28746E3FB8D3E /* CameraSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraSettingsPage.swift; sourceTree = "<group>"; };
+		B1C5FB706AA55537D5D4A043 /* OnboardingMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingMetrics.swift; sourceTree = "<group>"; };
+		B2C66FFB532C932D34B944DA /* GlanceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlanceSettings.swift; sourceTree = "<group>"; };
+		B6A30F791147881F282B8066 /* PasswordSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordSettingsPage.swift; sourceTree = "<group>"; };
+		BCDDD5BC17ED800F908F6D26 /* NotchOverlayController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchOverlayController.swift; sourceTree = "<group>"; };
+		BDDF6A6EC1D53AB0310A748B /* unlocksound.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = unlocksound.wav; sourceTree = "<group>"; };
+		BE84569259C4ADD8C6172837 /* YourFaceSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YourFaceSettingsPage.swift; sourceTree = "<group>"; };
+		C1D41E77817F0B5135CDF042 /* unsuccessfulunlockanimation.mp4 */ = {isa = PBXFileReference; path = unsuccessfulunlockanimation.mp4; sourceTree = "<group>"; };
+		C253C9740FE0A5D77F994569 /* KeystrokeInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeystrokeInjector.swift; sourceTree = "<group>"; };
+		C2D530422E073A5FA0DB8C2F /* IntroSweepWindowController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroSweepWindowController.swift; sourceTree = "<group>"; };
+		C3484F613013A50DEE494A92 /* ArcFace.mlpackage */ = {isa = PBXFileReference; path = ArcFace.mlpackage; sourceTree = "<group>"; };
+		C8A7C39C8D7607A4B3976EB3 /* PlacesMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlacesMonitor.swift; sourceTree = "<group>"; };
+		CB6FCFAB97405AC42C15FC0D /* SettingsWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsWindowView.swift; sourceTree = "<group>"; };
+		CDC6F83AAF5F81270E36D879 /* GlareCue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlareCue.swift; sourceTree = "<group>"; };
+		D0B6FB1BA8F98108C9B417FA /* LoopingVideoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoopingVideoView.swift; sourceTree = "<group>"; };
+		D4C9B202A9FF3AB44D521377 /* CameraDeviceCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraDeviceCatalog.swift; sourceTree = "<group>"; };
+		D63596BD9446E2CA9BBA0561 /* ArcFaceEmbedder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArcFaceEmbedder.swift; sourceTree = "<group>"; };
+		D75390BDD2EAB5F615A2BE1B /* SpaceKeyMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpaceKeyMonitor.swift; sourceTree = "<group>"; };
+		D95DE9E00EF242AE552BE44A /* NotchShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchShape.swift; sourceTree = "<group>"; };
+		DC07C98AD19BA3E0EC019E8C /* IntroNotchSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroNotchSweep.swift; sourceTree = "<group>"; };
+		E07F52AD0F45D9DC5540F2A5 /* AboutSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPage.swift; sourceTree = "<group>"; };
+		E16A2D71C5829AFBDC78283D /* EnrollmentRingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnrollmentRingView.swift; sourceTree = "<group>"; };
+		E1EBD931ABAD0F740A306413 /* NotchWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotchWindow.swift; sourceTree = "<group>"; };
+		E60C2D89C5E3914478B4314F /* OnboardingControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingControls.swift; sourceTree = "<group>"; };
+		E64730239D04536CFAC88101 /* OnboardingStepViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingStepViews.swift; sourceTree = "<group>"; };
+		E6C0E95F8CAE16E37B78C95A /* unlockstatic.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = unlockstatic.png; sourceTree = "<group>"; };
+		E86BF0603ABDEB864F5F9DD6 /* EdgeLightController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgeLightController.swift; sourceTree = "<group>"; };
+		E96E93BCFCE67A5B120ECE0D /* SettingsControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsControls.swift; sourceTree = "<group>"; };
+		F9C5A9024327A8018F1586AD /* LandmarkGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LandmarkGeometry.swift; sourceTree = "<group>"; };
+		FDBAD4AD15FC1919165FA6BA /* DeviceBezelDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceBezelDetector.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
-/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		B945412B3F4425C93A56263E /* Exceptions for "glance" folder in "glance" target */ = {
-			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
-			membershipExceptions = (
-				Info.plist,
+/* Begin PBXGroup section */
+		2AE2B019F43F8EF8523D386D /* Compat */ = {
+			isa = PBXGroup;
+			children = (
+				2E0E811C4587425551AA6281 /* VenturaCompat.swift */,
 			);
-			target = 601C493B300FFC8400D3DE9D /* glance */;
+			path = Compat;
+			sourceTree = "<group>";
 		};
-/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
-
-/* Begin PBXFileSystemSynchronizedRootGroup section */
-		601C493E300FFC8400D3DE9D /* glance */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				B945412B3F4425C93A56263E /* Exceptions for "glance" folder in "glance" target */,
+		3A883996909C10033BA6901D = {
+			isa = PBXGroup;
+			children = (
+				E2E7465944A30996EF402C51 /* glance */,
+				DA51F7BFF600921DFF67DB9D /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		490553AD36C5E9507B66B880 /* Pages */ = {
+			isa = PBXGroup;
+			children = (
+				E07F52AD0F45D9DC5540F2A5 /* AboutSettingsPage.swift */,
+				B1ACF842CFD28746E3FB8D3E /* CameraSettingsPage.swift */,
+				944A9BDB9C22727FA50EAEF7 /* GeneralSettingsPage.swift */,
+				B6A30F791147881F282B8066 /* PasswordSettingsPage.swift */,
+				7D22BA814AEB2B8958756DD3 /* PlacesSettingsPage.swift */,
+				20DB0588D4A90FB10F01E6E2 /* RecognitionSettingsPage.swift */,
+				BE84569259C4ADD8C6172837 /* YourFaceSettingsPage.swift */,
+			);
+			path = Pages;
+			sourceTree = "<group>";
+		};
+		69BC437CDF084B270A8434B1 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				57851FC7C28C526107AE4F2C /* CollapseTransition.swift */,
+				B2C66FFB532C932D34B944DA /* GlanceSettings.swift */,
+				A113E38F4E620A594F68D260 /* PlacesHeaderButton.swift */,
+				78D82FF3E85646143C2373AF /* ScrollEdgeEffect.swift */,
+				05B1D24AB945E9A66B1436AE /* SessionLockButton.swift */,
+				E96E93BCFCE67A5B120ECE0D /* SettingsControls.swift */,
+				9ADE8DB324437FFA3408972A /* SettingsEasterEgg.swift */,
+				8479544123A0F911DBEC821C /* SettingsLightSweep.swift */,
+				AC8CDA77CDAC80C4E64BCFDE /* SettingsMetrics.swift */,
+				28E66F3ECC1525F2FF74CB83 /* SettingsPager.swift */,
+				896957EBD2CDA1139F032EAC /* SettingsPopup.swift */,
+				9C9C15A991CA6B3D1565385A /* SettingsTab.swift */,
+				764301C0C86A0DB629134CD0 /* SettingsTabBar.swift */,
+				CB6FCFAB97405AC42C15FC0D /* SettingsWindowView.swift */,
+				490553AD36C5E9507B66B880 /* Pages */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		6ADB459D9958DB2D6D679FD0 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				C3484F613013A50DEE494A92 /* ArcFace.mlpackage */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		84EB894605D0593356D92473 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				7B7BFA830B3F2F828BBCC1A4 /* glance-logo.svg */,
+				66EA35CF5973EE06F71168CB /* idleanimation.mp4 */,
+				AB0C069AFDB1630EC51EFCCF /* idleanimation2.mp4 */,
+				36B482E27E48D4EE51EEC3A7 /* logoanimation.mp4 */,
+				5A7928286745D1CF4EA6A80C /* unlockanimation.mp4 */,
+				BDDF6A6EC1D53AB0310A748B /* unlocksound.wav */,
+				E6C0E95F8CAE16E37B78C95A /* unlockstatic.png */,
+				C1D41E77817F0B5135CDF042 /* unsuccessfulunlockanimation.mp4 */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		9A8943A5A9FEB5B5EF226193 /* Places */ = {
+			isa = PBXGroup;
+			children = (
+				C8A7C39C8D7607A4B3976EB3 /* PlacesMonitor.swift */,
+				7D2CDA0EAA013180F1777363 /* TrustedPlace.swift */,
+			);
+			path = Places;
+			sourceTree = "<group>";
+		};
+		A08B38CBEF4BCDB9A489B8C9 /* Liveness */ = {
+			isa = PBXGroup;
+			children = (
+				FDBAD4AD15FC1919165FA6BA /* DeviceBezelDetector.swift */,
+				135E0A5D75FF1E699A947C89 /* GeometryLiveness.swift */,
+				CDC6F83AAF5F81270E36D879 /* GlareCue.swift */,
+				9C66D6E70B2BE5412F29957C /* GlareCueExtractor.swift */,
+				F9C5A9024327A8018F1586AD /* LandmarkGeometry.swift */,
+				5E0C1A2B2ADDB4C85203476D /* LivenessAnalyzer.swift */,
+				02E81A2E827A17D819AB5105 /* LivenessCues.swift */,
+				66283C83FFFB761EC7CAE205 /* LivenessFeatures.swift */,
+				46B9D5B36E3C96291E8D5F44 /* LivenessScoring.swift */,
+			);
+			path = Liveness;
+			sourceTree = "<group>";
+		};
+		BB2F92FAA30238943BB2A829 /* EdgeLight */ = {
+			isa = PBXGroup;
+			children = (
+				E86BF0603ABDEB864F5F9DD6 /* EdgeLightController.swift */,
+			);
+			path = EdgeLight;
+			sourceTree = "<group>";
+		};
+		C74E8548839ED49DEB05C008 /* Updater */ = {
+			isa = PBXGroup;
+			children = (
+				608162EEE0A93452D2CAB67E /* UpdaterController.swift */,
+			);
+			path = Updater;
+			sourceTree = "<group>";
+		};
+		DA51F7BFF600921DFF67DB9D /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				0EA650EC2B70638D50F136CF /* glance.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		E2E7465944A30996EF402C51 /* glance */ = {
+			isa = PBXGroup;
+			children = (
+				A8B2D46836A8A182497EFA04 /* AppEnvironment.swift */,
+				D63596BD9446E2CA9BBA0561 /* ArcFaceEmbedder.swift */,
+				AF9A06F196061A82C703AD63 /* Assets.xcassets */,
+				D4C9B202A9FF3AB44D521377 /* CameraDeviceCatalog.swift */,
+				2DA4B09496D98C8EE9D05301 /* CameraManager.swift */,
+				96E6B2EEBCFB7AE82E68FAE2 /* CameraPreviewView.swift */,
+				74620A55BA910DA9B49EF25A /* FaceAligner.swift */,
+				8FABA54E697B798562BCCA15 /* FaceDetector.swift */,
+				AD8824A7E56D1E0C759A79A3 /* FaceEmbedder.swift */,
+				17220EB9565E3558177095B0 /* FaceEnrollmentStore.swift */,
+				3B0EB836D053CEA0FC95195C /* FaceLabController.swift */,
+				0EB0E5698196195889B32D57 /* FaceLabView.swift */,
+				15862A56259A58B15D9AAE60 /* FaceRecognitionPipeline.swift */,
+				3D594D1127EE58AFC1CBE005 /* FaceUnlockCoordinator.swift */,
+				5DDF5FB5C12964C1701295A3 /* glanceApp.swift */,
+				A160AEE45499813889EB83A1 /* GlanceDataReset.swift */,
+				1A49CEBF4C154FE55A782868 /* KeychainManager.swift */,
+				C253C9740FE0A5D77F994569 /* KeystrokeInjector.swift */,
+				670C1F511C7D58C9F3B237D5 /* LaunchAtLogin.swift */,
+				86B63282C70B8D4079B0EAA2 /* LockMonitor.swift */,
+				3864CD75AE902A0086788D6C /* PermissionMonitor.swift */,
+				6AD2FE2C3DB27284389E8634 /* POCController.swift */,
+				01D59691D68010BBCE787C35 /* SecureCredentialManager.swift */,
+				21F104F7AD600B2FCBAB55A9 /* SecureFaceStore.swift */,
+				276E093E2BB3789F7DCB96BB /* SessionAutoLocker.swift */,
+				D75390BDD2EAB5F615A2BE1B /* SpaceKeyMonitor.swift */,
+				86D0436A2619A2C9B65A15D5 /* UnlockSound.swift */,
+				2AE2B019F43F8EF8523D386D /* Compat */,
+				BB2F92FAA30238943BB2A829 /* EdgeLight */,
+				A08B38CBEF4BCDB9A489B8C9 /* Liveness */,
+				6ADB459D9958DB2D6D679FD0 /* Models */,
+				F371525D8DF4E3DADFD79049 /* NotchOverlay */,
+				E5DE9779F0AC95DF2509E561 /* Onboarding */,
+				9A8943A5A9FEB5B5EF226193 /* Places */,
+				84EB894605D0593356D92473 /* Resources */,
+				69BC437CDF084B270A8434B1 /* Settings */,
+				C74E8548839ED49DEB05C008 /* Updater */,
 			);
 			path = glance;
 			sourceTree = "<group>";
 		};
-/* End PBXFileSystemSynchronizedRootGroup section */
-
-/* Begin PBXFrameworksBuildPhase section */
-		601C4939300FFC8400D3DE9D /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				17280C29A9398CBFDE0080BF /* Sparkle in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXFrameworksBuildPhase section */
-
-/* Begin PBXGroup section */
-		601C4933300FFC8400D3DE9D = {
+		E5DE9779F0AC95DF2509E561 /* Onboarding */ = {
 			isa = PBXGroup;
 			children = (
-				601C493E300FFC8400D3DE9D /* glance */,
-				601C493D300FFC8400D3DE9D /* Products */,
+				AB4E23AE6C933EB57C34128B /* AnimatedCheckmark.swift */,
+				E16A2D71C5829AFBDC78283D /* EnrollmentRingView.swift */,
+				AA498E31D692B2D37B9448ED /* GlanceTheme.swift */,
+				DC07C98AD19BA3E0EC019E8C /* IntroNotchSweep.swift */,
+				C2D530422E073A5FA0DB8C2F /* IntroSweepWindowController.swift */,
+				59DED81018B95E139322E279 /* LightRibbon.swift */,
+				D0B6FB1BA8F98108C9B417FA /* LoopingVideoView.swift */,
+				0BF3B5818CCAC3829A02C2E9 /* OnboardingController.swift */,
+				E60C2D89C5E3914478B4314F /* OnboardingControls.swift */,
+				B1C5FB706AA55537D5D4A043 /* OnboardingMetrics.swift */,
+				38E2B125D54FFBEEA2D5EDC3 /* OnboardingNotchView.swift */,
+				E64730239D04536CFAC88101 /* OnboardingStepViews.swift */,
 			);
+			path = Onboarding;
 			sourceTree = "<group>";
 		};
-		601C493D300FFC8400D3DE9D /* Products */ = {
+		F371525D8DF4E3DADFD79049 /* NotchOverlay */ = {
 			isa = PBXGroup;
 			children = (
-				601C493C300FFC8400D3DE9D /* glance.app */,
+				20664F54270D52C633D7DD0F /* MinimalUnlockView.swift */,
+				637B91C30EBA04B80F230E9C /* NotchGeometry.swift */,
+				BCDDD5BC17ED800F908F6D26 /* NotchOverlayController.swift */,
+				2CA254B5FBD4E19C656F01A8 /* NotchOverlayView.swift */,
+				79821F879863385ED30F809C /* NotchPanelStyle.swift */,
+				D95DE9E00EF242AE552BE44A /* NotchShape.swift */,
+				446C8CD0DAAC572F4FF0B204 /* NotchSkyLight.swift */,
+				E1EBD931ABAD0F740A306413 /* NotchWindow.swift */,
+				86F4D06CABBDF5CE6160F6D6 /* NotchWindowController.swift */,
+				1F3322569FD35E934AC9F8E1 /* PlacesNoticeView.swift */,
+				615A48D1E0F3DBA8987F8031 /* ScanAnimationView.swift */,
 			);
-			name = Products;
+			path = NotchOverlay;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		601C493B300FFC8400D3DE9D /* glance */ = {
+		F63FC2E23D7C82CB34E9DFD0 /* glance */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 601C4947300FFC8500D3DE9D /* Build configuration list for PBXNativeTarget "glance" */;
+			buildConfigurationList = C1762ADF7D64E47D48E0BB8F /* Build configuration list for PBXNativeTarget "glance" */;
 			buildPhases = (
-				601C4938300FFC8400D3DE9D /* Sources */,
-				601C4939300FFC8400D3DE9D /* Frameworks */,
-				601C493A300FFC8400D3DE9D /* Resources */,
+				AE75A9D5F93026AD96B006EB /* Sources */,
+				F3D1C797ACFBBDBB198612D3 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			fileSystemSynchronizedGroups = (
-				601C493E300FFC8400D3DE9D /* glance */,
-			);
 			name = glance;
-			packageProductDependencies = (
-				020486DA199A87C9F636359E /* Sparkle */,
-			);
 			productName = glance;
-			productReference = 601C493C300FFC8400D3DE9D /* glance.app */;
+			productReference = 0EA650EC2B70638D50F136CF /* glance.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		601C4934300FFC8400D3DE9D /* Project object */ = {
+		374E9D6761A5F596D2BE7EFD /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 2660;
-				LastUpgradeCheck = 2660;
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1520;
 				TargetAttributes = {
-					601C493B300FFC8400D3DE9D = {
-						CreatedOnToolsVersion = 26.6;
+					F63FC2E23D7C82CB34E9DFD0 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
 					};
 				};
 			};
-			buildConfigurationList = 601C4937300FFC8400D3DE9D /* Build configuration list for PBXProject "glance" */;
+			buildConfigurationList = C5E3E589ACB0CD77C629D838 /* Build configuration list for PBXProject "glance" */;
+			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
 				Base,
+				en,
 			);
-			mainGroup = 601C4933300FFC8400D3DE9D;
-			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				61D2D277C8FB856EB092125F /* XCRemoteSwiftPackageReference "Sparkle" */,
-			);
-			preferredProjectObjectVersion = 77;
-			productRefGroup = 601C493D300FFC8400D3DE9D /* Products */;
+			mainGroup = 3A883996909C10033BA6901D;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				601C493B300FFC8400D3DE9D /* glance */,
+				F63FC2E23D7C82CB34E9DFD0 /* glance */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		601C493A300FFC8400D3DE9D /* Resources */ = {
+		F3D1C797ACFBBDBB198612D3 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				71F9662CC557D13221BBBB87 /* Assets.xcassets in Resources */,
+				F0319A986210FB6AFDC05670 /* glance-logo.svg in Resources */,
+				9EC9345B4CB697965EC5F892 /* idleanimation.mp4 in Resources */,
+				7A40BA52BB83D664AB31A516 /* idleanimation2.mp4 in Resources */,
+				4E8227061FEFF0259F8C9F32 /* logoanimation.mp4 in Resources */,
+				9F88E413743F3676E6CDF636 /* unlockanimation.mp4 in Resources */,
+				3745D72320732C49D92218E0 /* unlocksound.wav in Resources */,
+				1168A68BB7619F1FB6061F03 /* unlockstatic.png in Resources */,
+				ACF64D86A41EC3A7EF5CBEA6 /* unsuccessfulunlockanimation.mp4 in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		601C4938300FFC8400D3DE9D /* Sources */ = {
+		AE75A9D5F93026AD96B006EB /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				649D8D486FA9E416ED8D7632 /* AboutSettingsPage.swift in Sources */,
+				13868DEBCB479327E85FE138 /* AnimatedCheckmark.swift in Sources */,
+				241C1590C7691F686ECEC591 /* AppEnvironment.swift in Sources */,
+				BEE4D061A8A984230607CE9B /* ArcFace.mlpackage in Sources */,
+				103CF2CAE1329BCE86585989 /* ArcFaceEmbedder.swift in Sources */,
+				E5011D4510CE1C72AE329FD8 /* CameraDeviceCatalog.swift in Sources */,
+				CA411C66D4DC2503BB5356C4 /* CameraManager.swift in Sources */,
+				570776FB7E7BD945FE2EC6C2 /* CameraPreviewView.swift in Sources */,
+				28C74B91AB467A25E7561D38 /* CameraSettingsPage.swift in Sources */,
+				8E76E63D146D81B571604142 /* CollapseTransition.swift in Sources */,
+				F1C9AEBC10CECD8D4FDC1D35 /* DeviceBezelDetector.swift in Sources */,
+				FF7CB90CC814449B5E6F6B01 /* EdgeLightController.swift in Sources */,
+				EA7B31F2B436029DA6CBCD26 /* EnrollmentRingView.swift in Sources */,
+				DAEED9A827CFEFE12443DB1F /* FaceAligner.swift in Sources */,
+				15236AF0253F2770EFCED705 /* FaceDetector.swift in Sources */,
+				05544745F598A5B8845EEF53 /* FaceEmbedder.swift in Sources */,
+				3D57960019864C14D8D5D474 /* FaceEnrollmentStore.swift in Sources */,
+				433506B5A7D96154FA6A88CF /* FaceLabController.swift in Sources */,
+				661A9A64B1453B185CF04210 /* FaceLabView.swift in Sources */,
+				760E05681724F880CCA280F0 /* FaceRecognitionPipeline.swift in Sources */,
+				7A190FA5D985AC44698E326C /* FaceUnlockCoordinator.swift in Sources */,
+				8DD00CA6EDAA9FF64AF03971 /* GeneralSettingsPage.swift in Sources */,
+				C31FA02F934DFEA23520D909 /* GeometryLiveness.swift in Sources */,
+				D7D68D00619BB166BC87B8BC /* GlanceDataReset.swift in Sources */,
+				63A7404253CC265A0F26F806 /* GlanceSettings.swift in Sources */,
+				0EFB864464AF308E2A82CCD9 /* GlanceTheme.swift in Sources */,
+				65238ACA0DC9FC44CDBC9D43 /* GlareCue.swift in Sources */,
+				992798CC3360CBC1125AF74D /* GlareCueExtractor.swift in Sources */,
+				02676A452BB38F0C14098E1F /* IntroNotchSweep.swift in Sources */,
+				4EE9AC3A1AEF0609487C7D7D /* IntroSweepWindowController.swift in Sources */,
+				7C5E7ABBE9220DE4DFB2BF6B /* KeychainManager.swift in Sources */,
+				FC3A97271382B5CF6274AF4B /* KeystrokeInjector.swift in Sources */,
+				C1C95B1B27DBB94B00933690 /* LandmarkGeometry.swift in Sources */,
+				BEB27B8F36D1BF238EC757DF /* LaunchAtLogin.swift in Sources */,
+				91A130F8DE98A09B6CB94CD9 /* LightRibbon.swift in Sources */,
+				BC6BEE7245134C40EFF5F2A2 /* LivenessAnalyzer.swift in Sources */,
+				B0EC212331E2D91E1A4AFD4B /* LivenessCues.swift in Sources */,
+				2757BD989B41F78F41C1AE92 /* LivenessFeatures.swift in Sources */,
+				C35FEB6556DD2627EB204B69 /* LivenessScoring.swift in Sources */,
+				AE822A14277FA8BDE33BFE1C /* LockMonitor.swift in Sources */,
+				4B5E427CEF2D6FC096147BEE /* LoopingVideoView.swift in Sources */,
+				5BEB5F6B7073CAE89F693F42 /* MinimalUnlockView.swift in Sources */,
+				5885223B3BE12352C4C4F7A9 /* NotchGeometry.swift in Sources */,
+				BD81BB369A65FA2BE99FF5BF /* NotchOverlayController.swift in Sources */,
+				C3093D7F24276EC9F4B1D967 /* NotchOverlayView.swift in Sources */,
+				699B792FF571E0948D3CDA2C /* NotchPanelStyle.swift in Sources */,
+				53048A5732E0F510ECD6C401 /* NotchShape.swift in Sources */,
+				4B351FBBC031AD5207B6BF31 /* NotchSkyLight.swift in Sources */,
+				1C118F800FD5CDB35F9590CF /* NotchWindow.swift in Sources */,
+				A9685BB9CB70F2D9B3D2D22B /* NotchWindowController.swift in Sources */,
+				A438FD52FEC413F3368FE52B /* OnboardingController.swift in Sources */,
+				B8707E95D63607AC1D28D569 /* OnboardingControls.swift in Sources */,
+				897844F8C75390220E663D4E /* OnboardingMetrics.swift in Sources */,
+				89DD3498CA47CB48F68F7F15 /* OnboardingNotchView.swift in Sources */,
+				67D68D5C032527BF530B8925 /* OnboardingStepViews.swift in Sources */,
+				0D330B65BA36A1EE4B230791 /* POCController.swift in Sources */,
+				A20E327DE230CB571D49251F /* PasswordSettingsPage.swift in Sources */,
+				2676DAA75BC1BFD84CF8075B /* PermissionMonitor.swift in Sources */,
+				057F263CCDC8CA0471085A9F /* PlacesHeaderButton.swift in Sources */,
+				DE001B868DF18F53EC34B563 /* PlacesMonitor.swift in Sources */,
+				182D8F73726FC6551EB401D1 /* PlacesNoticeView.swift in Sources */,
+				DC178E55EA1FE63B273DE05D /* PlacesSettingsPage.swift in Sources */,
+				87B69C321EE740886A722963 /* RecognitionSettingsPage.swift in Sources */,
+				398E7A5D912C37FC7C2ADD30 /* ScanAnimationView.swift in Sources */,
+				9D68D3FEB2DC10B0EDDE03A0 /* ScrollEdgeEffect.swift in Sources */,
+				126D020AF4186F60D3D9E945 /* SecureCredentialManager.swift in Sources */,
+				8D74CED44FB4A6550B78843A /* SecureFaceStore.swift in Sources */,
+				237FBB28E8C4B8701221179C /* SessionAutoLocker.swift in Sources */,
+				5D8405A279EBA0F47EDC022A /* SessionLockButton.swift in Sources */,
+				CBD3529D4F4744C03A5E19C5 /* SettingsControls.swift in Sources */,
+				73751C274A5E5A1381339E99 /* SettingsEasterEgg.swift in Sources */,
+				EC0BD853333BF8124A581E59 /* SettingsLightSweep.swift in Sources */,
+				6B3E6CA1379039993468EFC5 /* SettingsMetrics.swift in Sources */,
+				222F398D8ECB83E07868169D /* SettingsPager.swift in Sources */,
+				D23EC23CBD2E7BD481059BCF /* SettingsPopup.swift in Sources */,
+				A736223018F6536D20EFD05F /* SettingsTab.swift in Sources */,
+				E301D51AB5EC3C2A5CF31FE0 /* SettingsTabBar.swift in Sources */,
+				9B4EA756525DF73195CF3D7E /* SettingsWindowView.swift in Sources */,
+				4208AA51608D10E3418F8339 /* SpaceKeyMonitor.swift in Sources */,
+				85086A18508E96AA9907A115 /* TrustedPlace.swift in Sources */,
+				74A305A4D94294517590ACF1 /* UnlockSound.swift in Sources */,
+				17BFDE44BC2A95E1A8D33967 /* UpdaterController.swift in Sources */,
+				C0DA90A82583C321206F27E3 /* VenturaCompat.swift in Sources */,
+				652079CC1AED4A092D82F918 /* YourFaceSettingsPage.swift in Sources */,
+				4BCFABFABC01724F9D50A742 /* glanceApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		601C4945300FFC8500D3DE9D /* Debug */ = {
+		15FDE92C18B672B3D5FB8474 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = M5YR53CQW2;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
 		};
-		601C4946300FFC8500D3DE9D /* Release */ = {
+		57480F341A8CC508F3102462 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = glance/glance.entitlements;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_APP_SANDBOX = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = glance/Info.plist;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
+				INFOPLIST_KEY_NSCameraUsageDescription = "glance uses the camera on-device to recognize your face for unlocking your Mac, and to let you enroll and preview your face in Settings.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				INFOPLIST_KEY_NSLocationUsageDescription = "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.3;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jonathan.glance;
+				PRODUCT_NAME = glance;
+			};
+			name = Debug;
+		};
+		8DCEAFFA1992FFDDBF5A66D8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPMENT_TEAM = M5YR53CQW2;
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
-				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
 		};
-		601C4948300FFC8500D3DE9D /* Debug */ = {
+		97778844F247FCF35426E8CD /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = GlanceIcon;
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = glance/glance.entitlements;
-				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 5;
-				DEVELOPMENT_TEAM = 99KWT739F7;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = glance/Info.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
@@ -294,96 +661,32 @@
 				);
 				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.jonathan.glance;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
-			};
-			name = Debug;
-		};
-		601C4949300FFC8500D3DE9D /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = GlanceIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = glance/glance.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 5;
-				DEVELOPMENT_TEAM = 99KWT739F7;
-				ENABLE_APP_SANDBOX = NO;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
-				ENABLE_USER_SELECTED_FILES = readonly;
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = glance/Info.plist;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
-				INFOPLIST_KEY_NSCameraUsageDescription = "glance uses the camera on-device to recognize your face for unlocking your Mac, and to let you enroll and preview your face in Settings.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				INFOPLIST_KEY_NSLocationUsageDescription = "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac.";
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MARKETING_VERSION = 1.3;
-				PRODUCT_BUNDLE_IDENTIFIER = com.jonathan.glance;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				REGISTER_APP_GROUPS = YES;
-				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				PRODUCT_NAME = glance;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		601C4937300FFC8400D3DE9D /* Build configuration list for PBXProject "glance" */ = {
+		C1762ADF7D64E47D48E0BB8F /* Build configuration list for PBXNativeTarget "glance" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				601C4945300FFC8500D3DE9D /* Debug */,
-				601C4946300FFC8500D3DE9D /* Release */,
+				57480F341A8CC508F3102462 /* Debug */,
+				97778844F247FCF35426E8CD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
-		601C4947300FFC8500D3DE9D /* Build configuration list for PBXNativeTarget "glance" */ = {
+		C5E3E589ACB0CD77C629D838 /* Build configuration list for PBXProject "glance" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				601C4948300FFC8500D3DE9D /* Debug */,
-				601C4949300FFC8500D3DE9D /* Release */,
+				15FDE92C18B672B3D5FB8474 /* Debug */,
+				8DCEAFFA1992FFDDBF5A66D8 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
+			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		61D2D277C8FB856EB092125F /* XCRemoteSwiftPackageReference "Sparkle" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sparkle-project/Sparkle";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.6.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		020486DA199A87C9F636359E /* Sparkle */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 61D2D277C8FB856EB092125F /* XCRemoteSwiftPackageReference "Sparkle" */;
-			productName = Sparkle;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = 601C4934300FFC8400D3DE9D /* Project object */;
+	rootObject = 374E9D6761A5F596D2BE7EFD /* Project object */;
 }

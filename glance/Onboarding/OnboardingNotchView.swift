@@ -8,8 +8,11 @@
 
 import SwiftUI
 
+@MainActor
 struct OnboardingNotchView: View {
-    let controller: OnboardingController
+    // Ventura port: observed explicitly (was a plain `let` under Observation) so `step`,
+    // `navDirection` and `panelSize` changes re-route the screen.
+    @ObservedObject var controller: OnboardingController
 
     var body: some View {
         ZStack {
@@ -64,6 +67,7 @@ struct OnboardingNotchView: View {
 
 /// Backing modifier for the scroll+blur transition — offsets, blurs, and fades at once
 /// so content reads as scrolling past with a dissolve rather than a hard cut.
+@MainActor
 private struct OffsetBlurOpacity: ViewModifier {
     let offset: CGFloat
     let blur: CGFloat

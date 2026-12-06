@@ -44,7 +44,10 @@ enum SettingsTab: String, CaseIterable, Identifiable, Hashable {
         case .recognition: return .system("sparkle")
         case .places: return .system("location.fill")
         case .about: return .system("info.circle.fill")
-        case .debugFaceLab: return .system("flask")
+        case .debugFaceLab:
+            if #available(macOS 14.0, *) { return .system("flask") }
+            // Ventura port: "flask" is SF Symbols 5 (macOS 14+) and would draw nothing on 13; the nearest lab glyph.
+            return .system("testtube.2")
         }
     }
 

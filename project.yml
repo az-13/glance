@@ -1,0 +1,54 @@
+# Xcode project definition for the macOS 13 (Ventura) / Intel port.
+# Regenerate glance.xcodeproj with:  xcodegen generate
+name: glance
+options:
+  deploymentTarget:
+    macOS: "13.0"
+  xcodeVersion: "15.2"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: "13.0"
+    SWIFT_VERSION: "5.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    CLANG_WARN_UNGUARDED_AVAILABILITY: YES_AGGRESSIVE
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ONLY_ACTIVE_ARCH: YES
+targets:
+  glance:
+    type: application
+    platform: macOS
+    sources:
+      - path: glance
+        excludes:
+          - "GlanceIcon.icon"
+          - "GlanceIcon.icon/**"
+          - "Info.plist"
+          - "glance.entitlements"
+    settings:
+      base:
+        PRODUCT_NAME: glance
+        PRODUCT_BUNDLE_IDENTIFIER: com.jonathan.glance
+        MARKETING_VERSION: "1.3"
+        CURRENT_PROJECT_VERSION: "5"
+        ARCHS: "$(ARCHS_STANDARD)"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
+        CODE_SIGN_ENTITLEMENTS: glance/glance.entitlements
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+        COMBINE_HIDPI_IMAGES: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: glance/Info.plist
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
+        INFOPLIST_KEY_NSCameraUsageDescription: "glance uses the camera on-device to recognize your face for unlocking your Mac, and to let you enroll and preview your face in Settings."
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        INFOPLIST_KEY_NSLocationUsageDescription: "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "glance uses your location only to check whether you are on a trusted Wi-Fi network or at a trusted place. It never leaves your Mac."
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
+        ENABLE_PREVIEWS: YES

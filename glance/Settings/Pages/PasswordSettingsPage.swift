@@ -5,13 +5,18 @@
 
 import SwiftUI
 
+@MainActor
 struct PasswordSettingsPage: View {
-    @Bindable var pocController: POCController
-    @Bindable private var settings = GlanceSettings.shared
+    @ObservedObject var pocController: POCController
+    @ObservedObject private var settings = GlanceSettings.shared
 
     @State private var isUnlocking = false
     @State private var sessionError: String?
     @State private var statusMessage: String?
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change — so only `$phase` is followed, and the `onChange` below reads this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     /// Read from `POCController`, not a local copy — `SessionAutoLocker` can
     /// lock the session from outside this view.
@@ -55,7 +60,8 @@ struct PasswordSettingsPage: View {
         .onAppear { pocController.refreshCredentialStatus() }
         // The onboarding password step runs in the notch, outside this
         // view's hierarchy, so nothing else prompts a re-check once it closes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
             FaceEnrollmentStore.shared.reloadIfUnlocked()
@@ -114,7 +120,7 @@ struct PasswordSettingsPage: View {
                 SettingsGroupDivider()
 
                 SettingsRowContent(title: "Remove password") {
-                    HoldToConfirmButton(title: "Remove", action: removePassword)
+                    HoldToConfirmButton(title: "Remove", action: { removePassword() })
                 }
             }
 

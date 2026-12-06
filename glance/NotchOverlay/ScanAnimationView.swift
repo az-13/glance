@@ -31,6 +31,8 @@ enum ScanMedia: Equatable {
 /// `depthProgress` here (springs included) and re-renders every frame, which hands
 /// each in-between value to the representable's `updateNSView`. A representable
 /// conforming to `Animatable` itself only ever received the end value.
+// Ventura port: deliberately not `@MainActor` (the conversion script added it): `Animatable.animatableData` is a
+// nonisolated requirement and Swift 5.9 has no isolated conformances. `body` is still main-actor via `View`.
 struct DepthScanAnimationView: View, Animatable {
     let media: ScanMedia
     var depthProgress: CGFloat
@@ -45,6 +47,7 @@ struct DepthScanAnimationView: View, Animatable {
     }
 }
 
+@MainActor
 struct ScanAnimationView: NSViewRepresentable {
     let media: ScanMedia
     /// 0 is flat; 1 is fully tilted back — bottom edge pushed away in depth, faded and
@@ -66,12 +69,15 @@ struct ScanAnimationView: NSViewRepresentable {
     }
 }
 
+@MainActor
 final class ScanAnimationHostView: NSView {
     /// A video loaded ahead of time, paused on its first frame on its own (hidden) layer.
     ///
     /// The success video used to be created at the moment a scan resolved, which is also when macOS starts dismissing
     /// the lock screen. Loading the file and spinning up a decoder then made the first frame late, and since `AVPlayer`
     /// keeps real time, the frames it missed were skipped: the animation visibly jumped at its start.
+    // Ventura port: explicitly `@MainActor`, as upstream's default isolation made it (nested types don't inherit it).
+    @MainActor
     private final class PreparedVideo {
         let media: ScanMedia
         let player: AVPlayer

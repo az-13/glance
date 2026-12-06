@@ -9,11 +9,10 @@
 
 import Foundation
 import CoreGraphics
-import Observation
+import Combine
 
-@Observable
 @MainActor
-final class FaceUnlockCoordinator {
+final class FaceUnlockCoordinator: ObservableObject {
     private let pocController: POCController
     /// Places gate — when it says no, Face Unlock behaves as if switched off: no notch, no camera, nothing typed.
     let placesMonitor: PlacesMonitor
@@ -21,8 +20,10 @@ final class FaceUnlockCoordinator {
     let camera = CameraManager()
     let pipeline = FaceRecognitionPipeline()
 
+    // Ventura port: `isEnabled` / `matchThreshold` are `@Published` (upstream: `@Observable` stored properties) — the General
+    // and Recognition pages bind controls to them through `@ObservedObject`.
     /// Persisted via GlanceSettings. Setting to false cancels any in-flight scan and disarms the overlay immediately.
-    var isEnabled: Bool {
+    @Published var isEnabled: Bool {
         didSet {
             GlanceSettings.shared.isFaceUnlockEnabled = isEnabled
             if !isEnabled { disarmOverlay() }
@@ -30,7 +31,7 @@ final class FaceUnlockCoordinator {
     }
 
     /// Kept independent from Face Lab's own `threshold` so tuning the debug tool never silently changes the real unlock gate.
-    var matchThreshold: Float {
+    @Published var matchThreshold: Float {
         didSet { GlanceSettings.shared.matchThreshold = matchThreshold }
     }
     /// Shares its setting with NotchOverlayController's scanning timeout, so the background loop stops in step with the UI collapsing.
@@ -42,8 +43,10 @@ final class FaceUnlockCoordinator {
     /// frames before giving the failure animation.
     private let wrongFaceGraceDuration: Duration = .seconds(2)
 
-    private(set) var statusMessage = "Idle"
-    private(set) var lastOutcome: String?
+    @Published private(set) var statusMessage = "Idle"
+    @Published private(set) var lastOutcome: String?
+    // Ventura port: the private bookkeeping below is deliberately not `@Published` — no view can read it, and publishing it
+    // would only fire `objectWillChange` (re-rendering the Settings pages that observe this object) on every scan step.
 
     private var hasArmedForCurrentLock = false
     /// The current arm is the Places "paused here" notice, not a face-unlock arm — so the gate opening must replace it.
@@ -70,6 +73,12 @@ final class FaceUnlockCoordinator {
     /// The fallback treats any keyDown as space, so turn off space monitor when unlocked.
     private var suppressSpaceMonitorUntilUnlocked = false
 
+    // Ventura port: Combine subscriptions standing in for upstream's `withObservationTracking` loops (see `observePlacesGate`).
+    private var observationCancellables: Set<AnyCancellable> = []
+    /// A change was seen and its handler is queued but hasn't run yet — the moment upstream's loop had not re-registered.
+    private var isPlacesGateChangeQueued = false
+    private var isLockEventChangeQueued = false
+
     init(pocController: POCController, placesMonitor: PlacesMonitor) {
         self.pocController = pocController
         self.placesMonitor = placesMonitor
@@ -83,38 +92,54 @@ final class FaceUnlockCoordinator {
     /// Opening the gate while locked arms right away — that's how Glance appears once the Mac joins a trusted network after
     /// waking somewhere new. Closing it tears down anything already showing, then re-evaluates so the Places notice (if
     /// turned on) takes its place. Either way the one-shot arm guard is cleared, since what was armed no longer applies.
+    ///
+    /// Ventura port: upstream tracked `placesMonitor.allowsUnlock` with `withObservationTracking` (macOS 14+). `allowsUnlock`
+    /// is derived from `gate` alone, so `$gate` stands in for it. Like the original `onChange`, `@Published` fires in willSet,
+    /// so the handler is still deferred to a main-actor Task before reading; and like the original one-shot registration
+    /// (re-armed only once that Task ran), further changes before the queued handler runs are folded into it.
     private func observePlacesGate() {
-        withObservationTracking {
-            _ = placesMonitor.allowsUnlock
-        } onChange: { [weak self] in
-            Task { @MainActor [weak self] in
-                guard let self else { return }
-                self.observePlacesGate()
-                if !self.placesMonitor.allowsUnlock || self.isShowingPlacesNotice {
-                    self.disarmOverlay()
+        placesMonitor.$gate
+            .dropFirst()
+            .sink { [weak self] _ in
+                guard let self, !self.isPlacesGateChangeQueued else { return }
+                self.isPlacesGateChangeQueued = true
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    self.isPlacesGateChangeQueued = false
+                    if !self.placesMonitor.allowsUnlock || self.isShowingPlacesNotice {
+                        self.disarmOverlay()
+                    }
+                    self.hasArmedForCurrentLock = false
+                    self.evaluateTrigger()
                 }
-                self.hasArmedForCurrentLock = false
-                self.evaluateTrigger()
             }
-        }
+            .store(in: &observationCancellables)
     }
 
     /// Re-subscribes on every change — `withObservationTracking` only fires once per registration.
+    ///
+    /// Ventura port: the same four `LockMonitor` properties, observed through their `@Published` publishers instead of
+    /// `withObservationTracking` (macOS 14+). One lock/wake event mutates several of them in a row; as with the original
+    /// one-shot registration, they collapse into a single deferred re-evaluation.
     private func observeLockAndWakeEvents() {
-        withObservationTracking {
-            _ = lockMonitor.isScreenLocked
-            _ = lockMonitor.wakeEventCount
-            _ = lockMonitor.isSleeping
+        Publishers.Merge4(
+            lockMonitor.$isScreenLocked.dropFirst().map { _ in () },
+            lockMonitor.$wakeEventCount.dropFirst().map { _ in () },
+            lockMonitor.$isSleeping.dropFirst().map { _ in () },
             // Also tracked so screensaver-stop and display-only wakes still wake this up.
-            _ = lockMonitor.eventCount
-        } onChange: { [weak self] in
+            lockMonitor.$eventCount.dropFirst().map { _ in () }
+        )
+        .sink { [weak self] in
+            guard let self, !self.isLockEventChangeQueued else { return }
+            self.isLockEventChangeQueued = true
             Task { @MainActor [weak self] in
-                self?.observeLockAndWakeEvents()
+                self?.isLockEventChangeQueued = false
                 // Brief settle delay: CGSession's reported state can lag the true state right after wake.
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 self?.evaluateTrigger()
             }
         }
+        .store(in: &observationCancellables)
     }
 
     private func evaluateTrigger() {

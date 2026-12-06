@@ -13,6 +13,8 @@
 
 import AppKit
 import QuartzCore
+import Metal
+import CoreImage
 import os
 
 @MainActor
@@ -74,7 +76,7 @@ final class EdgeLightController {
             context.duration = fadeDuration
             window.animator().alphaValue = 0
         }, completionHandler: { [weak self] in
-            MainActor.assumeIsolated {
+            MainActor.assumeIsolatedCompat {
                 guard let self, !self.isShown else { return }
                 if self.isSkyLightDelegated, let skyLight = NotchSkyLight.shared {
                     skyLight.undelegate(window)
@@ -172,6 +174,7 @@ struct EdgeLightDecider {
 }
 
 /// Draws the glow as a layer bitmap rather than SwiftUI
+@MainActor
 private final class EdgeGlowView: NSView {
     /// Solid out to roughly `bandWidth - falloff`, then fades to nothing by `bandWidth + falloff` (points from the edge).
     private let bandWidth: CGFloat = 75
@@ -185,6 +188,8 @@ private final class EdgeGlowView: NSView {
     private let pointsPerPixel: CGFloat = 4
 
     private var renderedKey: (size: CGSize, headroom: CGFloat)?
+    /// Ventura port: macOS 13's HDR path — see `VenturaEDRGlowLayer`. Created on first HDR render; nil on SDR displays.
+    private var venturaEDRLayer: VenturaEDRGlowLayer?
 
     init() {
         super.init(frame: .zero)
@@ -199,6 +204,12 @@ private final class EdgeGlowView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// Ventura port: keeps the EDR sublayer (if any) covering the whole view — a sublayer of a hosting layer gets no layout.
+    override func setFrameSize(_ newSize: NSSize) {
+        super.setFrameSize(newSize)
+        venturaEDRLayer?.layer.frame = CGRect(origin: .zero, size: newSize)
+    }
+
     func render(for screen: NSScreen) {
         let size = screen.frame.size
         let headroom = min(max(screen.maximumPotentialExtendedDynamicRangeColorComponentValue, 1), maxHeadroom)
@@ -208,12 +219,40 @@ private final class EdgeGlowView: NSView {
 
         layer.contents = image
         if headroom > 1 {
-            if #available(macOS 26.0, *) {
-                layer.preferredDynamicRange = .high
-                layer.contentsHeadroom = headroom
-            } else {
+            // Ventura port: upstream used `preferredDynamicRange = .high` + `contentsHeadroom` on macOS 26 — not in the
+            // macOS 14 SDK this port builds with — and `wantsExtendedDynamicRangeContent` below 26, which is what macOS 14+
+            // gets here (it still works on 26). A plain `CALayer` can't show EDR content at all before macOS 14, so Ventura
+            // presents the very same bitmap through a `CAMetalLayer` instead, the one layer type that could already do EDR.
+            if #available(macOS 14.0, *) {
                 layer.wantsExtendedDynamicRangeContent = true
+            } else {
+                presentVenturaEDR(image, in: layer)
             }
+        } else if #unavailable(macOS 14.0) {
+            // Back to SDR (headroom gone, e.g. moved to a different display): the plain `contents` set above takes over.
+            venturaEDRLayer?.layer.isHidden = true
+        }
+    }
+
+    /// Ventura port: shows `image` through the EDR-capable Metal layer above the host layer's `contents`. If Metal is
+    /// unavailable or presenting fails, the plain `contents` set by `render(for:)` stays visible — the glow is then capped at
+    /// SDR white (what a plain `CALayer` gives on macOS 13), never missing.
+    private func presentVenturaEDR(_ image: CGImage, in hostLayer: CALayer) {
+        if venturaEDRLayer == nil, let edr = VenturaEDRGlowLayer() {
+            hostLayer.addSublayer(edr.layer)
+            venturaEDRLayer = edr
+        }
+        guard let edr = venturaEDRLayer else { return }
+        // The view's own bounds, not the host layer's: AppKit may only sync a hosting layer's geometry on the next display
+        // pass, and `show()` resizes the window just before rendering. `setFrameSize` keeps it in step afterwards.
+        edr.layer.frame = bounds
+        let presented = edr.present(image)
+        edr.layer.isHidden = !presented
+        if presented {
+            // The Metal layer now shows the glow; drop the clamped SDR copy beneath it so the two never stack.
+            hostLayer.contents = nil
+        } else {
+            EdgeLightController.log.error("Ventura EDR edge light: Metal present failed; falling back to SDR")
         }
     }
 
@@ -258,6 +297,64 @@ private final class EdgeGlowView: NSView {
             }
         }
         return context.makeImage()
+    }
+}
+
+/// Ventura port: macOS 13 stand-in for an EDR-enabled `CALayer` (`wantsExtendedDynamicRangeContent` on `CALayer` is
+/// macOS 14+). A `CAMetalLayer` has supported EDR since macOS 10.11, so the glow bitmap — premultiplied float RGBA in
+/// extended linear sRGB, colour channels up to `headroom` — is drawn into one of its drawables once per render, keeping
+/// values above 1.0, and presented. The layer keeps showing the last presented drawable, so nothing redraws per frame. Like
+/// the host layer's `contents`, the drawable is stretched to the screen (`contentsGravity = .resize`, linear filtering).
+@MainActor
+private final class VenturaEDRGlowLayer {
+    let layer = CAMetalLayer()
+    private let commandQueue: MTLCommandQueue
+    private let ciContext: CIContext
+    private let colorSpace: CGColorSpace
+
+    init?() {
+        guard let device = MTLCreateSystemDefaultDevice(),
+              let commandQueue = device.makeCommandQueue(),
+              let colorSpace = CGColorSpace(name: CGColorSpace.extendedLinearSRGB)
+        else { return nil }
+        self.commandQueue = commandQueue
+        self.colorSpace = colorSpace
+        // Half-float working format and an extended linear working space, so nothing clamps the >1.0 values on the way.
+        ciContext = CIContext(mtlCommandQueue: commandQueue, options: [
+            .workingColorSpace: colorSpace,
+            .workingFormat: CIFormat.RGBAh,
+            .cacheIntermediates: false,
+        ])
+        layer.device = device
+        layer.pixelFormat = .rgba16Float
+        layer.colorspace = colorSpace
+        layer.wantsExtendedDynamicRangeContent = true
+        layer.framebufferOnly = false // Core Image writes into the drawable's texture.
+        layer.isOpaque = false
+        layer.contentsGravity = .resize
+        layer.magnificationFilter = .linear
+        layer.actions = ["contents": NSNull(), "bounds": NSNull(), "position": NSNull(), "hidden": NSNull()]
+    }
+
+    /// Draws `image` into a fresh drawable at the image's own pixel size and presents it. Returns false if no drawable or
+    /// command buffer could be had.
+    func present(_ image: CGImage) -> Bool {
+        let size = CGSize(width: image.width, height: image.height)
+        layer.drawableSize = size
+        guard let drawable = layer.nextDrawable(), let commandBuffer = commandQueue.makeCommandBuffer() else { return false }
+        // Core Image's origin is bottom-left, a Metal texture's top-left: flip so row 0 lands at the top, as `contents` has it.
+        let flipped = CIImage(cgImage: image)
+            .transformed(by: CGAffineTransform(scaleX: 1, y: -1).translatedBy(x: 0, y: -size.height))
+        ciContext.render(
+            flipped,
+            to: drawable.texture,
+            commandBuffer: commandBuffer,
+            bounds: CGRect(origin: .zero, size: size),
+            colorSpace: colorSpace
+        )
+        commandBuffer.present(drawable)
+        commandBuffer.commit()
+        return true
     }
 }
 

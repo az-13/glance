@@ -23,6 +23,7 @@ struct SettingsLightSweepKey: PreferenceKey {
     }
 }
 
+@MainActor
 struct SettingsLightSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -109,6 +110,7 @@ extension SettingsLightSweep {
 
 // MARK: - Streak
 
+@MainActor
 private struct RisingStreak: View {
     let spec: RisingStreakSpec
     let elapsed: Double

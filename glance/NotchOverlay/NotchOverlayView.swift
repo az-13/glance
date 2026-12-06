@@ -26,8 +26,16 @@ private struct InteractivePanelFramePreferenceKey: PreferenceKey {
     }
 }
 
+@MainActor
 struct NotchOverlayView: View {
-    let controller: NotchOverlayController
+    /// Ventura port: `@ObservedObject` (upstream: a plain `let`, tracked by Observation). Everything this view reads from
+    /// the controller — `phase`, `content` (and `media` derived from it), `geometry`, `isPillDocked`,
+    /// `activeUnlockStyle` — is `@Published` there. The hosted `OnboardingController`'s `panelSize` /
+    /// `panelBottomRadius` are read through `content`; a nested `ObservableObject` doesn't propagate, so
+    /// `OnboardingController` forwards its (rare) step changes to this controller's `objectWillChange` while it is the
+    /// one on screen (see its `forwardStepChangeToHost()`). Its per-frame enrollment state is deliberately not forwarded:
+    /// `OnboardingNotchView` observes that itself.
+    @ObservedObject var controller: NotchOverlayController
 
     @State private var isHovering = false
 
@@ -320,13 +328,12 @@ struct NotchOverlayView: View {
             .offset(y: contentEntryOffset)
             // Scan content only (not onboarding): on open, it gets a more damped spring
             // than the panel so the lock icon and video settle without bouncing.
-            .transaction(value: visualIsExpanded) { transaction in
-                guard onboardingController == nil, visualIsExpanded, transaction.animation != nil else { return }
-                transaction.animation = .spring(
-                    response: NotchGeometry.openSpringResponse,
-                    dampingFraction: NotchGeometry.scanContentOpenSpringDamping
-                )
-            }
+            .modifier(ScanContentOpenSpring(
+                visualIsExpanded: visualIsExpanded,
+                isScanContent: onboardingController == nil,
+                closeAnimation: expansionAnimation(entering: false),
+                onboardingOpenAnimation: expansionAnimation(entering: true)
+            ))
             .environment(\.notchPanelStyle, style)
         }
         // Top-aligned for scan content so its fixed-size layout stays put under the
@@ -387,7 +394,7 @@ struct NotchOverlayView: View {
             placesNoticeTask?.cancel()
             placesNoticeTask = nil
         }
-        .onChange(of: controller.phase) { _, newPhase in
+        .onChangeCompat(of: controller.phase) { _, newPhase in
             scheduleChoreography()
             updateScanPulse()
             updateMinimalLock()
@@ -396,8 +403,8 @@ struct NotchOverlayView: View {
                 performHapticFeedback(.levelChange)
             }
         }
-        .onChange(of: controller.isPillDocked) { _, _ in scheduleChoreography() }
-        .onChange(of: visualIsExpanded) { _, _ in updateScanDepth() }
+        .onChangeCompat(of: controller.isPillDocked) { _, _ in scheduleChoreography() }
+        .onChangeCompat(of: visualIsExpanded) { _, _ in updateScanDepth() }
         .frame(
             width: NotchGeometry.windowSize(for: style).width,
             height: NotchGeometry.windowSize(for: style).height,
@@ -629,6 +636,41 @@ struct NotchOverlayView: View {
         guard isScanPulseDimmed else { return }
         withAnimation(.easeOut(duration: NotchGeometry.scanPulseSettleDuration)) {
             isScanPulseDimmed = false
+        }
+    }
+}
+
+/// Ventura port: upstream's `.transaction(value: visualIsExpanded) { … }` — which swaps the scan content's animation for a
+/// more damped spring only in a transaction that opens the panel (and only if that transaction animates) — is macOS 14. It
+/// is kept verbatim there. Ventura has no value-scoped transaction modifier (the unscoped `.transaction { }` would also
+/// re-spring the scan pulse and hover animations passing through this subtree), so it uses `.animation(_:value:)` keyed on
+/// the same value instead, which is likewise scoped to transactions that change `visualIsExpanded`. That modifier always
+/// sets *some* animation, so for the transactions upstream leaves alone it restates the animation they already carry: every
+/// animated change of `visualIsExpanded` goes through `withAnimation(expansionAnimation(entering:))` in
+/// `performChoreography`, and the only unanimated one (`onAppear`'s sync) never changes the value, since the panel is always
+/// closed when the hosting view first appears.
+private struct ScanContentOpenSpring: ViewModifier {
+    let visualIsExpanded: Bool
+    let isScanContent: Bool
+    let closeAnimation: Animation
+    let onboardingOpenAnimation: Animation
+
+    private static let scanContentOpenAnimation = Animation.spring(
+        response: NotchGeometry.openSpringResponse,
+        dampingFraction: NotchGeometry.scanContentOpenSpringDamping
+    )
+
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.transaction(value: visualIsExpanded) { transaction in
+                guard isScanContent, visualIsExpanded, transaction.animation != nil else { return }
+                transaction.animation = Self.scanContentOpenAnimation
+            }
+        } else {
+            content.animation(
+                visualIsExpanded ? (isScanContent ? Self.scanContentOpenAnimation : onboardingOpenAnimation) : closeAnimation,
+                value: visualIsExpanded
+            )
         }
     }
 }

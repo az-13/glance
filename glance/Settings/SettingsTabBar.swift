@@ -14,6 +14,7 @@
 
 import SwiftUI
 
+@MainActor
 struct SettingsTabBar: View {
     let tabs: [SettingsTab]
     let current: SettingsTab
@@ -129,6 +130,8 @@ struct SettingsTabBar: View {
 /// frame, interpolated toward the incoming tab's frame by `progress`.
 /// Doing it in one layout pass keeps the pill glued to the items with no
 /// frame of lag, which matters when it's tracking a finger.
+// Ventura port: not `@MainActor` — Swift 5.9 has no isolated conformances, and this value type touches no main-actor
+// state, so it stays nonisolated to satisfy `Layout`'s nonisolated requirements (SwiftUI only calls it on main).
 private struct TabBarLayout: Layout {
     var currentIndex: Int?
     var incomingIndex: Int?
@@ -185,6 +188,7 @@ private struct TabBarLayout: Layout {
 /// width (so the item and the pill grow with it), and reads as sliding out
 /// of the icon beside it — fading, unblurring, and feathered at its
 /// trailing edge where it's still cut off.
+@MainActor
 private struct TabTitleReveal: View {
     let title: String
     let amount: CGFloat
@@ -221,6 +225,8 @@ private struct TabTitleReveal: View {
 
 /// Reports `amount` × its child's natural width, while still laying the
 /// child out at full width from the leading edge.
+// Ventura port: not `@MainActor` — Swift 5.9 has no isolated conformances, and this value type touches no main-actor
+// state, so it stays nonisolated to satisfy `Layout`'s nonisolated requirements (SwiftUI only calls it on main).
 private struct RevealWidthLayout: Layout {
     var amount: CGFloat
 
@@ -238,6 +244,7 @@ private struct RevealWidthLayout: Layout {
 }
 
 /// A tab's bare glyph — an SF Symbol or template asset, no badge behind it.
+@MainActor
 private struct SettingsTabGlyph: View {
     let icon: SettingsTabIcon
 

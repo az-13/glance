@@ -8,8 +8,11 @@
 
 import SwiftUI
 
+@MainActor
 struct PlacesHeaderButton: View {
-    var placesMonitor: PlacesMonitor
+    /// Ventura port: `@ObservedObject` (upstream: a plain `var` tracked by Observation) — the label and glyph follow
+    /// `placesMonitor.gate`.
+    @ObservedObject var placesMonitor: PlacesMonitor
     let action: () -> Void
 
     var body: some View {
@@ -17,7 +20,7 @@ struct PlacesHeaderButton: View {
             HStack(spacing: 7) {
                 Image(systemName: isTrusted ? "location.fill" : "location.slash.fill")
                     .font(.system(size: 12))
-                    .contentTransition(.symbolEffect(.replace))
+                    .placesHeaderSymbolSwap()
 
                 Text(Self.shortened(label))
                     .font(SettingsMetrics.headerButtonFont)
@@ -63,6 +66,19 @@ struct PlacesHeaderButton: View {
         case .untrusted: return "Not trusted"
         case .noPermission: return "Location off"
         case .notRequired: return ""
+        }
+    }
+}
+
+private extension View {
+    /// `.symbolEffect(.replace)` content transitions are macOS 14+.
+    @ViewBuilder
+    func placesHeaderSymbolSwap() -> some View {
+        if #available(macOS 14.0, *) {
+            contentTransition(.symbolEffect(.replace))
+        } else {
+            // Ventura port: no symbol effects on macOS 13, so the location glyph crossfades instead of replacing.
+            contentTransition(.opacity)
         }
     }
 }

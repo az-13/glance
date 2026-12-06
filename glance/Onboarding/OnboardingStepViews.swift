@@ -11,6 +11,7 @@ import AppKit
 
 // MARK: - 1. Intro
 
+@MainActor
 struct IntroStepView: View {
     let controller: OnboardingController
 
@@ -45,6 +46,7 @@ struct IntroStepView: View {
     }
 }
 
+@MainActor
 private struct GlanceLogoView: View {
     var body: some View {
         // Video already bakes in its own white rounded-card background — no extra chrome needed.
@@ -54,8 +56,11 @@ private struct GlanceLogoView: View {
 
 // MARK: - 2. Permissions
 
+@MainActor
 struct PermissionsStepView: View {
-    let controller: OnboardingController
+    // Ventura port: observed explicitly (plain `let` under Observation) — reads the live
+    // permission state the controller polls.
+    @ObservedObject var controller: OnboardingController
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -97,6 +102,7 @@ struct PermissionsStepView: View {
 
 // MARK: - 3. Security notice
 
+@MainActor
 struct SecurityNoticeStepView: View {
     let controller: OnboardingController
 
@@ -145,6 +151,7 @@ struct SecurityNoticeStepView: View {
 
 // MARK: - 4. Pre set-up
 
+@MainActor
 struct PreSetupStepView: View {
     let controller: OnboardingController
 
@@ -185,6 +192,7 @@ struct PreSetupStepView: View {
     }
 }
 
+@MainActor
 private struct UnlockGlyphView: View {
     var body: some View {
         LoopingVideoView(resourceName: "idleanimation")
@@ -193,8 +201,14 @@ private struct UnlockGlyphView: View {
 
 // MARK: - 5. Select camera
 
+@MainActor
 struct SelectCameraStepView: View {
-    let controller: OnboardingController
+    // Ventura port: observed explicitly (plain `let` under Observation) — reads `cameraDevices`.
+    @ObservedObject var controller: OnboardingController
+    /// Ventura port: `controller.cameraSelectionLabel` reads `GlanceSettings.shared.defaultCameraID`,
+    /// which Observation tracked through the computed property. Observing the settings object here
+    /// keeps the pill's label following a pick (`selectCamera(id:)` writes only that setting).
+    @ObservedObject private var settings = GlanceSettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -242,8 +256,11 @@ struct SelectCameraStepView: View {
 
 // MARK: - 6-8. Guided enrollment (camera + tick ring + camera-complete)
 
+@MainActor
 struct EnrollStepView: View {
-    let controller: OnboardingController
+    // Ventura port: observed explicitly (plain `let` under Observation) — reads the reveal,
+    // instruction, too-far and finish state.
+    @ObservedObject var controller: OnboardingController
     @Environment(\.notchPanelStyle) private var style
     @State private var hasAppeared = false
 
@@ -403,6 +420,7 @@ struct EnrollStepView: View {
 }
 
 /// Blur + fade as one transition state, for views that should arrive and leave soft.
+@MainActor
 private struct BlurFade: ViewModifier {
     let radius: CGFloat
     let opacity: Double
@@ -412,6 +430,7 @@ private struct BlurFade: ViewModifier {
     }
 }
 
+@MainActor
 private struct EnrollmentCloseButton: View {
     let action: () -> Void
     @State private var isHovering = false
@@ -433,13 +452,45 @@ private struct EnrollmentCloseButton: View {
     }
 }
 
+@MainActor
 private struct EnrollmentTooFarChevron: View {
+    /// Ventura port: upstream used `.symbolEffect(.bounce.up.byLayer, options: .repeating)`;
+    /// symbol effects are macOS 14+, and an indefinitely repeating bounce macOS 15+. This is a
+    /// hand-made stand-in: the whole glyph hops up and springs back about once a second. It
+    /// can't stagger the two chevrons layer by layer the way `.byLayer` does.
+    @State private var isLifted = false
+
+    /// Ventura port: `chevron.up.2` is an SF Symbols 5 (macOS 14+) glyph; on macOS 13
+    /// `Image(systemName:)` resolves it to an empty image and nothing is drawn. Below 14,
+    /// stack two `chevron.up` glyphs (which do exist) overlapped into the same double chevron.
+    /// `.font` / `.foregroundStyle` in `body` apply to the container, so both match.
+    @ViewBuilder private var glyph: some View {
+        if #available(macOS 14.0, *) {
+            Image(systemName: "chevron.up.2")
+        } else {
+            VStack(spacing: -OnboardingMetrics.enrollTooFarChevronSize * 0.45) {
+                Image(systemName: "chevron.up")
+                Image(systemName: "chevron.up")
+            }
+        }
+    }
+
     var body: some View {
-        Image(systemName: "chevron.up.2")
+        glyph
             .font(.system(size: OnboardingMetrics.enrollTooFarChevronSize, weight: .semibold))
             .foregroundStyle(.white)
             .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
-            .symbolEffect(.bounce.up.byLayer, options: .repeating)
+            .scaleEffect(isLifted ? 1.06 : 1, anchor: .bottom)
+            .offset(y: isLifted ? -5 : 0)
+            .task {
+                // Cancelled automatically when the chevron leaves the hierarchy.
+                while !Task.isCancelled {
+                    withAnimation(.easeOut(duration: 0.16)) { isLifted = true }
+                    try? await Task.sleep(for: .milliseconds(160))
+                    withAnimation(.spring(response: 0.34, dampingFraction: 0.5)) { isLifted = false }
+                    try? await Task.sleep(for: .milliseconds(840))
+                }
+            }
             .accessibilityHidden(true)
     }
 }
@@ -448,8 +499,10 @@ private struct EnrollmentTooFarChevron: View {
 
 /// Asks who was just captured — for a recapture, pre-filled with the existing name so
 /// this doubles as rename.
+@MainActor
 struct NameStepView: View {
-    @Bindable var controller: OnboardingController
+    // Ventura port: `@Bindable` → `@ObservedObject`; `$controller.pendingName` still binds.
+    @ObservedObject var controller: OnboardingController
 
     private var trimmedName: String {
         controller.pendingName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -498,8 +551,11 @@ struct NameStepView: View {
 
 // MARK: - 10. Password
 
+@MainActor
 struct PasswordStepView: View {
-    let controller: OnboardingController
+    // Ventura port: observed explicitly (plain `let` under Observation) — reads
+    // `isSavingPassword` / `passwordError`.
+    @ObservedObject var controller: OnboardingController
 
     @State private var password = ""
 
@@ -555,6 +611,7 @@ struct PasswordStepView: View {
 /// Picks the liveness strength right after setup is saved. Writes straight through to
 /// `GlanceSettings`, so whatever is selected when the user continues (or quits) is the
 /// setting.
+@MainActor
 struct LivenessStepView: View {
     let controller: OnboardingController
 
@@ -595,8 +652,10 @@ struct LivenessStepView: View {
 
 /// Settings' `LivenessModePicker` tiles plus an "Off" tile. Off is the same switch as
 /// Settings' "Liveness detection" toggle; Light/Heavy also turn that switch back on.
+@MainActor
 private struct OnboardingLivenessPicker: View {
-    @Bindable private var settings = GlanceSettings.shared
+    // Ventura port: `@Bindable` → `@ObservedObject` (GlanceSettings is an ObservableObject).
+    @ObservedObject private var settings = GlanceSettings.shared
 
     private enum Option: CaseIterable, Identifiable {
         case off, light, heavy
@@ -669,9 +728,11 @@ private struct OnboardingLivenessPicker: View {
 
 /// Picks the unlock animation. Each tap saves the setting and plays that style's real
 /// scan → unlock cycle in the notch, which then hands the panel back to this step.
+@MainActor
 struct AnimationStyleStepView: View {
     let controller: OnboardingController
-    @Bindable private var settings = GlanceSettings.shared
+    // Ventura port: `@Bindable` → `@ObservedObject` (GlanceSettings is an ObservableObject).
+    @ObservedObject private var settings = GlanceSettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -736,9 +797,11 @@ struct AnimationStyleStepView: View {
 
 // MARK: - 13. Triggers
 
+@MainActor
 struct TriggersStepView: View {
     let controller: OnboardingController
-    @Bindable private var settings = GlanceSettings.shared
+    // Ventura port: `@Bindable` → `@ObservedObject`; `$settings.unlockTriggers` still binds.
+    @ObservedObject private var settings = GlanceSettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -775,7 +838,8 @@ struct TriggersStepView: View {
         .onboardingContentPadding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(GlanceTheme.panel)
-        .onChange(of: settings.unlockTriggers) { oldValue, newValue in
+        // Ventura port: the old/new-value `onChange` is macOS 14+; `onChangeCompat` back-ports it.
+        .onChangeCompat(of: settings.unlockTriggers) { oldValue, newValue in
             // Same request Settings makes on first picking "On space". Onboarding already
             // required Accessibility, which covers it, so this is normally a no-op.
             if newValue.contains(.onSpace), !oldValue.contains(.onSpace),
@@ -786,6 +850,8 @@ struct TriggersStepView: View {
     }
 }
 
+// Ventura port: `@MainActor` restores upstream's default isolation; every caller is a view body.
+@MainActor
 extension View {
     /// The notch panel is always black, but the Settings option tiles' colors adapt to
     /// the system appearance — pin them to their dark variants.
@@ -796,6 +862,7 @@ extension View {
 
 // MARK: - 14. Complete
 
+@MainActor
 struct CompleteStepView: View {
     var body: some View {
         HStack(spacing: 12) {

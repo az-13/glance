@@ -7,9 +7,10 @@
 
 import Foundation
 import CoreGraphics
-import Observation
+import Combine
+import os
 
-nonisolated struct FaceRecognitionResult {
+struct FaceRecognitionResult {
     let embedding: [Float]
     /// What was actually fed to the embedder, for debug UIs to inspect.
     let alignedImage: CGImage
@@ -18,7 +19,7 @@ nonisolated struct FaceRecognitionResult {
     let face: DetectedFace
 }
 
-nonisolated enum FaceRecognitionPipelineError: LocalizedError {
+enum FaceRecognitionPipelineError: LocalizedError {
     case noFaceDetected
     case alignmentFailed
 
@@ -31,14 +32,14 @@ nonisolated enum FaceRecognitionPipelineError: LocalizedError {
 }
 
 /// `@Observable` so the debug UI can surface which embedder is active.
-@Observable
+/// Ventura port: an `ObservableObject` (no Observation framework on macOS 13); Face Lab observes it directly.
 @MainActor
-final class FaceRecognitionPipeline {
+final class FaceRecognitionPipeline: ObservableObject {
     nonisolated let embedder: FaceEmbedder
 
     /// Set when ArcFace failed to load (see tools/convert_arcface.py) and the weaker Vision feature-print embedder is in use instead.
-    private(set) var usingFallbackEmbedder: Bool
-    private(set) var fallbackReason: String?
+    @Published private(set) var usingFallbackEmbedder: Bool
+    @Published private(set) var fallbackReason: String?
 
     init() {
         do {
@@ -90,7 +91,13 @@ final class FaceRecognitionPipeline {
     }
 
     /// Below this fraction of frame width, a face is treated as a bystander, not a candidate — shared with onboarding's "move closer" prompt. `nonisolated(unsafe)` because it's read from a background-task static func that can't touch GlanceSettings' MainActor-isolated storage.
-    nonisolated(unsafe) static var minimumProminentFaceWidth: Float = 0.18
+    /// Ventura port: Swift 5.9 has no `nonisolated(unsafe)`, so the value lives in an `OSAllocatedUnfairLock` instead —
+    /// written on the main actor (GlanceSettings), read from background recognition tasks; the lock makes that race-free.
+    nonisolated static var minimumProminentFaceWidth: Float {
+        get { minimumProminentFaceWidthStorage.withLock { $0 } }
+        set { minimumProminentFaceWidthStorage.withLock { $0 = newValue } }
+    }
+    nonisolated private static let minimumProminentFaceWidthStorage = OSAllocatedUnfairLock<Float>(initialState: 0.18)
 
     /// Max normalized-coordinate drift between frames still counted as "the same person".
     nonisolated private static let continuityDistanceTolerance: CGFloat = 0.3
@@ -117,7 +124,7 @@ final class FaceRecognitionPipeline {
     }
 }
 
-nonisolated struct ScoredIdentity {
+struct ScoredIdentity {
     let identity: FaceIdentity
     /// Similarity against the identity's averaged template.
     let centroidSimilarity: Float

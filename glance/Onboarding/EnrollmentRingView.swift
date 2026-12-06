@@ -12,9 +12,13 @@
 //
 
 import SwiftUI
+import AppKit
 
+@MainActor
 struct EnrollmentRingView: View {
-    let controller: OnboardingController
+    // Ventura port: was a plain `let` read through Observation; an `ObservableObject` has to be
+    // observed explicitly for the ring to follow `headTurn` / `capturedPoses` / the finish flags.
+    @ObservedObject var controller: OnboardingController
 
     private var diameter: CGFloat { OnboardingMetrics.tickRingOuterDiameter }
     private var radius: CGFloat { diameter / 2 }
@@ -142,7 +146,9 @@ struct EnrollmentRingView: View {
     /// turn has gone too far — the tip sits where the band reaches toward the limit.
     private func fill(for index: Int, intensity: Double, redness: Double) -> LinearGradient {
         let base = color(for: index, intensity: intensity)
-        let tip = base.mix(with: GlanceTheme.statusDenied, by: redness)
+        // Ventura port: `Color.mix(with:by:)` is macOS 15+; `mixCompat` is the same perceptual
+        // (OKLab) blend, done by hand.
+        let tip = base.mixCompat(with: GlanceTheme.statusDenied, by: redness)
         return LinearGradient(
             stops: [
                 .init(color: base, location: 0),
@@ -181,5 +187,89 @@ struct EnrollmentRingView: View {
         // Raised-cosine falloff: a broad, soft peak rather than a sharp triangle.
         let falloff = 0.5 * (1 + cos(.pi * ticksAway / (span / 2)))
         return turn.progress * falloff
+    }
+}
+
+// MARK: - Ventura port: Color.mix
+
+private extension Color {
+    /// Stand-in for macOS 15's `Color.mix(with:by:)` with its default `.perceptual` color space:
+    /// interpolates in OKLab, so the white/blue → red tip shades through clean intermediate hues
+    /// rather than the muddy middle a straight sRGB lerp gives. `fraction` 0 returns `self`
+    /// untouched — the common case here (every tick's tip unless the turn is too far), so the
+    /// NSColor round trip only runs for the few ticks actually tinting red.
+    func mixCompat(with other: Color, by fraction: Double) -> Color {
+        let t = min(max(fraction, 0), 1)
+        if t == 0 { return self }
+        guard let from = OKLabColor(self), let to = OKLabColor(other) else { return t < 0.5 ? self : other }
+        if t == 1 { return other }
+        return OKLabColor(
+            l: from.l + (to.l - from.l) * t,
+            a: from.a + (to.a - from.a) * t,
+            b: from.b + (to.b - from.b) * t,
+            alpha: from.alpha + (to.alpha - from.alpha) * t
+        ).color
+    }
+}
+
+/// A color in Björn Ottosson's OKLab space (D65, from linear sRGB).
+private struct OKLabColor {
+    var l: Double
+    var a: Double
+    var b: Double
+    var alpha: Double
+
+    init(l: Double, a: Double, b: Double, alpha: Double) {
+        self.l = l
+        self.a = a
+        self.b = b
+        self.alpha = alpha
+    }
+
+    init?(_ color: Color) {
+        guard let rgb = NSColor(color).usingColorSpace(.extendedSRGB) else { return nil }
+        let r = Self.linear(Double(rgb.redComponent))
+        let g = Self.linear(Double(rgb.greenComponent))
+        let bl = Self.linear(Double(rgb.blueComponent))
+        let lms = (
+            cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * bl),
+            cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * bl),
+            cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * bl)
+        )
+        l = 0.2104542553 * lms.0 + 0.7936177850 * lms.1 - 0.0040720468 * lms.2
+        a = 1.9779984951 * lms.0 - 2.4285922050 * lms.1 + 0.4505937099 * lms.2
+        b = 0.0259040371 * lms.0 + 0.7827717662 * lms.1 - 0.8086757660 * lms.2
+        alpha = Double(rgb.alphaComponent)
+    }
+
+    var color: Color {
+        let lms = (
+            pow(l + 0.3963377774 * a + 0.2158037573 * b, 3),
+            pow(l - 0.1055613458 * a - 0.0638541728 * b, 3),
+            pow(l - 0.0894841775 * a - 1.2914855480 * b, 3)
+        )
+        let r = 4.0767416621 * lms.0 - 3.3077115913 * lms.1 + 0.2309699292 * lms.2
+        let g = -1.2684380046 * lms.0 + 2.6097574011 * lms.1 - 0.3413193965 * lms.2
+        let bl = -0.0041960863 * lms.0 - 0.7034186147 * lms.1 + 1.7076147010 * lms.2
+        return Color(
+            .sRGB,
+            red: Self.encoded(r),
+            green: Self.encoded(g),
+            blue: Self.encoded(bl),
+            opacity: alpha
+        )
+    }
+
+    /// sRGB transfer function, mirrored for the extended range's negative values.
+    private static func linear(_ c: Double) -> Double {
+        let v = abs(c)
+        let out = v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        return c < 0 ? -out : out
+    }
+
+    private static func encoded(_ c: Double) -> Double {
+        let v = abs(c)
+        let out = v <= 0.0031308 ? 12.92 * v : 1.055 * pow(v, 1 / 2.4) - 0.055
+        return c < 0 ? -out : out
     }
 }

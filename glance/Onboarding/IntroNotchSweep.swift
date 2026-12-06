@@ -26,6 +26,7 @@
 
 import SwiftUI
 
+@MainActor
 struct IntroNotchSweep: View {
     @State private var start = Date()
     /// Rolled once per showing, so each play scatters a little differently.
@@ -181,6 +182,7 @@ extension IntroNotchSweep {
 
 // MARK: - Ribbon
 
+@MainActor
 private struct PushedRibbon: View {
     let spec: PushedRibbonSpec
     let elapsed: Double
@@ -293,6 +295,7 @@ private struct PushedRibbon: View {
 /// nothing at its rim, so it has no edge to read as a streak. A gradient,
 /// not a blur — a blur this wide across a whole screen would be far costlier
 /// for the same look. Drawn horizontally like `LightRibbon` (length along x).
+@MainActor
 private struct HazeBlob: View {
     let thickness: CGFloat
     let length: CGFloat

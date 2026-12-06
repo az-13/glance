@@ -11,13 +11,20 @@
 import CoreLocation
 import SwiftUI
 
+@MainActor
 struct PlacesSettingsPage: View {
-    var placesMonitor: PlacesMonitor
-    @Bindable var pocController: POCController
-    @Bindable private var settings = GlanceSettings.shared
+    /// Ventura port: `@ObservedObject` (upstream: plain `var`, tracked by Observation) — its gate, SSID and
+    /// authorization are read all over `body`.
+    @ObservedObject var placesMonitor: PlacesMonitor
+    @ObservedObject var pocController: POCController
+    @ObservedObject private var settings = GlanceSettings.shared
 
     @State private var isUnlocking = false
     @State private var sessionError: String?
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change — so only `$phase` is followed, and the `onChange` below reads this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     /// Read from `POCController`, not a local copy — the session can be auto-locked while this page is visible.
     private var isSessionUnlocked: Bool { pocController.isSessionUnlocked }
@@ -51,12 +58,12 @@ struct PlacesSettingsPage: View {
                 placeholder: "Location \(settings.trustedLocations.count + 1)",
                 isFinding: isFindingLocation,
                 error: locationError,
-                onConfirm: saveLocation
+                onConfirm: { saveLocation() }
             )
         }
         // However it closes (Confirm, Cancel, Esc, clicking outside), start
         // fresh next time.
-        .onChange(of: isAddingLocation) { _, adding in
+        .onChangeCompat(of: isAddingLocation) { _, adding in
             guard !adding else { return }
             newLocationName = ""
             newLocationRadius = .small
@@ -66,13 +73,14 @@ struct PlacesSettingsPage: View {
         // prompt, and not once Places is on. See SettingsLightSweep.
         .preference(key: SettingsLightSweepKey.self, value: isSessionUnlocked && !isOn)
         .onAppear { pocController.refreshCredentialStatus() }
-        .onChange(of: isSessionUnlocked) { _, unlocked in
+        .onChangeCompat(of: isSessionUnlocked) { _, unlocked in
             guard !unlocked else { return }
             placesMonitor.cancelPendingTurnOn()
             cancelAddingLocation()
         }
         // Unlock flows can run in the notch, outside this view, so re-check once one closes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
         }
@@ -205,7 +213,7 @@ struct PlacesSettingsPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 8)
-                SettingsActionButton(title: "Open Settings", action: placesMonitor.openLocationSettings)
+                SettingsActionButton(title: "Open Settings", action: { placesMonitor.openLocationSettings() })
             }
             .padding(.horizontal, SettingsMetrics.rowHorizontalInset)
             .padding(.vertical, 10)
@@ -357,6 +365,7 @@ struct PlacesSettingsPage: View {
 /// The card behind "Add current location": a pulsing location dot over a
 /// decorative map, the title, name and radius, any error, and a full-width
 /// Confirm that takes the fix and saves it.
+@MainActor
 private struct AddLocationPopup: View {
     @Binding var name: String
     @Binding var radius: PlaceRadius
@@ -384,13 +393,9 @@ private struct AddLocationPopup: View {
                         width: SettingsMetrics.popupWidth + SettingsMetrics.popupPadding * 2,
                         height: PopupMapBackdrop.height
                     )
-                    .clipShape(
-                        UnevenRoundedRectangle(
-                            topLeadingRadius: SettingsMetrics.popupCornerRadius,
-                            topTrailingRadius: SettingsMetrics.popupCornerRadius,
-                            style: .continuous
-                        )
-                    )
+                    // Ventura port: `UnevenRoundedRectangle` is macOS 14+; `TopRoundedRectangle` (below) draws
+                    // the same continuous top corners with square bottom ones.
+                    .clipShape(TopRoundedRectangle(cornerRadius: SettingsMetrics.popupCornerRadius))
                     // The background already spans the top padding above, so
                     // only the card's own padding lies between it and the edge.
                     .offset(y: -SettingsMetrics.popupPadding)
@@ -482,6 +487,7 @@ private struct AddLocationPopup: View {
 /// A Maps-style "you are here" dot — blue centre, white ring, soft shadow —
 /// with a blue halo that pulses out from the middle: once as the popup
 /// appears, then every `pulseInterval` seconds while it stays up.
+@MainActor
 private struct CurrentLocationDot: View {
     /// Full size of the halo at the end of a pulse.
     private let haloSize: CGFloat = 62
@@ -498,26 +504,7 @@ private struct CurrentLocationDot: View {
 
     var body: some View {
         ZStack {
-            Circle()
-                .fill(GlanceTheme.accent.opacity(0.34))
-                .frame(width: haloSize, height: haloSize)
-                .keyframeAnimator(initialValue: Pulse(), trigger: pulseCount) { halo, pulse in
-                    halo
-                        .scaleEffect(pulse.scale)
-                        .opacity(pulse.opacity)
-                } keyframes: { _ in
-                    // Each pulse restarts from the dot's centre: it blooms in
-                    // quickly, then keeps spreading as it fades away.
-                    KeyframeTrack(\.scale) {
-                        MoveKeyframe(0.3)
-                        CubicKeyframe(1, duration: 1.6)
-                    }
-                    KeyframeTrack(\.opacity) {
-                        MoveKeyframe(0)
-                        LinearKeyframe(1, duration: 0.25)
-                        CubicKeyframe(0, duration: 1.35)
-                    }
-                }
+            halo
 
             Circle()
                 .fill(.white)
@@ -538,11 +525,93 @@ private struct CurrentLocationDot: View {
             }
         }
     }
+
+    @ViewBuilder
+    private var halo: some View {
+        let circle = Circle()
+            .fill(GlanceTheme.accent.opacity(0.34))
+            .frame(width: haloSize, height: haloSize)
+        if #available(macOS 14.0, *) {
+            circle
+                .keyframeAnimator(initialValue: Pulse(), trigger: pulseCount) { halo, pulse in
+                    halo
+                        .scaleEffect(pulse.scale)
+                        .opacity(pulse.opacity)
+                } keyframes: { _ in
+                    // Each pulse restarts from the dot's centre: it blooms in
+                    // quickly, then keeps spreading as it fades away.
+                    KeyframeTrack(\.scale) {
+                        MoveKeyframe(0.3)
+                        CubicKeyframe(1, duration: 1.6)
+                    }
+                    KeyframeTrack(\.opacity) {
+                        MoveKeyframe(0)
+                        LinearKeyframe(1, duration: 0.25)
+                        CubicKeyframe(0, duration: 1.35)
+                    }
+                }
+        } else {
+            // Ventura port: `keyframeAnimator` is macOS 14+. `HaloPulseEffect` replays the same two tracks from a
+            // pulse count animated linearly over one pulse's length.
+            circle
+                .modifier(HaloPulseEffect(progress: Double(pulseCount)))
+                .animation(.linear(duration: HaloPulseEffect.duration), value: pulseCount)
+        }
+    }
+}
+
+/// Ventura port: stands in for `CurrentLocationDot`'s `keyframeAnimator` (macOS 14+). `progress` counts pulses and is
+/// animated linearly from one whole number to the next, so its fractional part is how far into the current pulse the
+/// halo is; scale and opacity are evaluated from that with the same keyframes — scale 0.3 → 1 over 1.6 s; opacity
+/// 0 → 1 linearly over 0.25 s, then 1 → 0 over 1.35 s. The cubic segments, which start and end at rest, are traced
+/// with a smoothstep curve (cubic Hermite, zero end velocities), so the shape is close to but not bit-identical with
+/// SwiftUI's own keyframe interpolation. At a whole number it reads as the start of a pulse: scale 0.3, invisible.
+/// Deliberately not `@MainActor`: it's pure value math, and `Animatable`'s `animatableData` requirement is nonisolated.
+private struct HaloPulseEffect: ViewModifier, Animatable {
+    static let duration: Double = 1.6
+    private static let fadeInDuration: Double = 0.25
+
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let t = (progress - progress.rounded(.down)) * Self.duration
+        let scale = 0.3 + 0.7 * Self.smoothstep(t / Self.duration)
+        let opacity = t < Self.fadeInDuration
+            ? t / Self.fadeInDuration
+            : 1 - Self.smoothstep((t - Self.fadeInDuration) / (Self.duration - Self.fadeInDuration))
+        return content
+            .scaleEffect(scale)
+            .opacity(opacity)
+    }
+
+    private static func smoothstep(_ x: Double) -> Double {
+        let x = min(max(x, 0), 1)
+        return x * x * (3 - 2 * x)
+    }
+}
+
+/// Ventura port: the `UnevenRoundedRectangle` (macOS 14+) with only its top corners rounded that clips the popup's map
+/// backdrop — a continuous-corner `RoundedRectangle` extended past the bottom edge, so its lower corners fall outside
+/// the frame and the visible bottom corners are square.
+private struct TopRoundedRectangle: Shape {
+    let cornerRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        // Continuous corners blend ~1.53× the radius into each edge; 2× keeps the lower ones fully out of the frame.
+        let extended = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + cornerRadius * 2)
+        return RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).path(in: extended)
+    }
 }
 
 /// A made-up street map, drawn as faint outlines, behind the popup's location
 /// dot — decoration only, not where the Mac actually is. Hollow roads and a
 /// river over a slightly turned grid of side streets, with two dashed parks.
+@MainActor
 private struct PopupMapBackdrop: View {
     /// From the card's top edge to just past the title.
     static let height: CGFloat = 138

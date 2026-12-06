@@ -6,8 +6,10 @@
 import SwiftUI
 import AppKit
 
+@MainActor
 struct AboutSettingsPage: View {
-    @Bindable var updater: UpdaterController
+    @ObservedObject var updater: UpdaterController
+    /// Only written (`isDebugSectionRevealed`), never read in `body`, so it needs no observation.
     let environment: AppEnvironment
 
     /// Secret-tap state for revealing the Debug/Face Lab sidebar section —
@@ -52,7 +54,7 @@ struct AboutSettingsPage: View {
                 .padding(.top, 16)
                 .padding(.bottom, 8)
                 .contentShape(Rectangle())
-                .onTapGesture(perform: handleIconTap)
+                .onTapGesture { handleIconTap() }
 
             Text("Glance")
                 .font(.system(size: 22, weight: .semibold))
@@ -66,20 +68,19 @@ struct AboutSettingsPage: View {
         .padding(.bottom, 16)
     }
 
+    /// Ventura port: Sparkle is removed (upstream's update feed only ships macOS 15 builds), so upstream's "Check for
+    /// Updates" button and "Automatically check" switch would do nothing here. They're replaced by a link to this fork,
+    /// where new versions are built from source, and feedback goes to the fork's issues rather than upstream's page.
+    private static let forkURL = URL(string: "https://github.com/az-13/glance")!
+    private static let forkIssuesURL = URL(string: "https://github.com/az-13/glance/issues")!
+
     private var updatesGroup: some View {
         SettingsGroup {
             SettingsActionRowContent(
-                title: "Check for Updates",
-                buttonTitle: "Check",
-                isEnabled: updater.canCheckForUpdates
+                title: "Get the latest version",
+                buttonTitle: "GitHub"
             ) {
-                updater.checkForUpdates()
-            }
-
-            SettingsGroupDivider()
-
-            SettingsRowContent(title: "Automatically check for updates") {
-                GlanceToggle(isOn: $updater.automaticallyChecksForUpdates)
+                NSWorkspace.shared.open(Self.forkURL)
             }
 
             SettingsGroupDivider()
@@ -88,9 +89,7 @@ struct AboutSettingsPage: View {
                 title: "Send Feedback",
                 buttonTitle: "Send"
             ) {
-                if let url = URL(string: "https://tryglance.app/feedback") {
-                    NSWorkspace.shared.open(url)
-                }
+                NSWorkspace.shared.open(Self.forkIssuesURL)
             }
         }
     }
@@ -140,6 +139,7 @@ private struct Credit {
 }
 
 /// The whole row opens the project's page, with an outbound arrow marking it as a link.
+@MainActor
 private struct CreditRow: View {
     let credit: Credit
 
@@ -185,11 +185,12 @@ private struct CreditRow: View {
 extension View {
     /// The "Clear all data" confirmation, shared by About's row and the locked pages' recovery button
     /// (`GlanceOffStateView`), so wiping everything always asks the same way.
+    @MainActor
     func clearAllDataPopup(isPresented: Binding<Bool>) -> some View {
         settingsPopup(isPresented: isPresented) {
             ClearAllDataPopup(
                 onCancel: { withAnimation(SettingsMetrics.popupAnimation) { isPresented.wrappedValue = false } },
-                onConfirm: GlanceDataReset.clearAllDataAndRelaunch
+                onConfirm: { GlanceDataReset.clearAllDataAndRelaunch() }
             )
         }
     }
@@ -199,6 +200,7 @@ extension View {
 /// each, wearing the matching tab's icon — then Go back beside a red Clear.
 /// Deliberately no default-action shortcut, so Return can't wipe everything
 /// by reflex.
+@MainActor
 private struct ClearAllDataPopup: View {
     let onCancel: () -> Void
     let onConfirm: () -> Void
@@ -256,31 +258,20 @@ private extension ClearAllDataPopup {
 /// An SF Symbol that draws itself on (SF Symbols 7's Draw On) once it's on
 /// screen. Fresh state each time the popup opens, so it redraws every time.
 /// Before macOS 26 it's simply shown.
+// Ventura port: the Draw On effect (`.symbolEffect(.drawOn)`, macOS 26) isn't in the macOS 14 SDK this port builds
+// against, so the symbol is always simply shown — upstream's own behaviour before macOS 26.
+@MainActor
 private struct DrawOnSymbol: View {
     let name: String
 
-    @State private var isDrawn = false
-
     var body: some View {
-        if #available(macOS 26.0, *) {
-            Image(systemName: name)
-                // Active = not yet drawn; turning it off plays the draw.
-                .symbolEffect(.drawOn, isActive: !isDrawn)
-                .task {
-                    // Lets the card's scale-up mostly settle first, so the
-                    // stroke isn't half over before the popup is readable.
-                    try? await Task.sleep(for: .milliseconds(180))
-                    guard !Task.isCancelled else { return }
-                    isDrawn = true
-                }
-        } else {
-            Image(systemName: name)
-        }
+        Image(systemName: name)
     }
 }
 
 /// One thing "Clear" removes: its tab's glyph over a short label, on a
 /// row-styled tile.
+@MainActor
 private struct ClearedDataTile: View {
     let icon: SettingsTabIcon
     let title: String

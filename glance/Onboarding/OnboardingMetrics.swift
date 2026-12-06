@@ -329,6 +329,9 @@ enum OnboardingMetrics {
     static var introSweepAutoDismissDelay: Double { IntroNotchSweep.totalDuration + 0.15 }
 }
 
+// Ventura port: `@MainActor` restores upstream's default isolation for these helpers — the
+// modifiers they build are main-actor views, and every caller is a view body.
+@MainActor
 extension View {
     /// All four content-edge insets for a step view, sized to whichever silhouette the
     /// panel is currently wearing. Reads style from the environment so every step view
@@ -345,6 +348,7 @@ extension View {
     }
 }
 
+@MainActor
 private struct OnboardingContentHorizontalPadding: ViewModifier {
     @Environment(\.notchPanelStyle) private var style
 
@@ -355,6 +359,7 @@ private struct OnboardingContentHorizontalPadding: ViewModifier {
     }
 }
 
+@MainActor
 private struct OnboardingContentPadding: ViewModifier {
     @Environment(\.notchPanelStyle) private var style
 

@@ -7,24 +7,23 @@
 //
 
 import Foundation
-import Observation
+import Combine
 
-@Observable
 @MainActor
-final class POCController {
-    var accessibilityGranted: Bool = KeystrokeInjector.isAccessibilityTrusted()
+final class POCController: ObservableObject {
+    @Published var accessibilityGranted: Bool = KeystrokeInjector.isAccessibilityTrusted()
 
-    var hasStoredPassword: Bool = SecureCredentialManager.hasStoredPassword()
-    var isSessionUnlocked: Bool = SecureCredentialManager.isSessionUnlocked
+    @Published var hasStoredPassword: Bool = SecureCredentialManager.hasStoredPassword()
+    @Published var isSessionUnlocked: Bool = SecureCredentialManager.isSessionUnlocked
     /// Encrypted data left without its session key, as found by the last unlock attempt
     /// (see `SecureCredentialManager.isSessionKeyMissing`).
-    var hasUnreadableData: Bool = SecureCredentialManager.isSessionKeyMissing
-    var sessionError: String? = nil
+    @Published var hasUnreadableData: Bool = SecureCredentialManager.isSessionKeyMissing
+    @Published var sessionError: String? = nil
 
     /// Bound to the setup SecureField. Cleared immediately after a successful save.
-    var passwordInput: String = ""
+    @Published var passwordInput: String = ""
 
-    var statusMessage: String = "Idle"
+    @Published var statusMessage: String = "Idle"
 
     func refreshAccessibilityStatus() {
         accessibilityGranted = KeystrokeInjector.isAccessibilityTrusted()
@@ -93,6 +92,8 @@ final class POCController {
     // MARK: - Injection
 
     /// True while a password is being typed — a second injection must never start on top of the first.
+    // Ventura port: this and `lastInjectionAt` are private bookkeeping, deliberately not `@Published` — no view can read
+    // them, and publishing them would re-render every page observing this controller around each injection.
     private var isInjecting = false
     /// When the last injection finished. `CGSSessionScreenIsLocked` can still read "locked" for a beat after the first
     /// injection unlocked the Mac, so a second matching scan cycle in that window would type into the desktop.

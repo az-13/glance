@@ -9,6 +9,7 @@
 
 import SwiftUI
 
+@MainActor
 struct PlacesNoticeView: View {
     /// Flipped by the caller shortly after each expansion, so the slash animates in every time the notice shows.
     let isCrossedOut: Bool
@@ -29,12 +30,15 @@ struct PlacesNoticeView: View {
 
             Spacer(minLength: 0)
 
-            Image(systemName: isCrossedOut ? "location.slash.fill" : "location.fill")
-                .font(.system(size: iconSize, weight: .semibold))
+            // Ventura port: `NotchSymbolReplaceImage` (MinimalUnlockView.swift) stands in for the magic-replace symbol
+            // content transition — on Ventura the slash cross-fades in rather than drawing itself across the arrow.
+            NotchSymbolReplaceImage(systemName: isCrossedOut ? "location.slash.fill" : "location.fill", size: iconSize)
                 .foregroundStyle(GlanceTheme.textPrimary)
                 // Explicit `.animation`: the flip isn't made inside an animation transaction.
-                .contentTransition(.symbolEffect(.replace.magic(fallback: .replace)))
-                .animation(.smooth(duration: NotchGeometry.minimalLockAnimationDuration), value: isCrossedOut)
+                .animation(
+                    NotchSymbolReplaceImage.smooth(duration: NotchGeometry.minimalLockAnimationDuration),
+                    value: isCrossedOut
+                )
                 .frame(width: slotWidth)
         }
         .padding(.horizontal, edgeInset)

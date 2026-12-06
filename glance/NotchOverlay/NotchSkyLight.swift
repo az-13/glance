@@ -22,6 +22,7 @@ private enum SkyLightSpaceLevel: Int32 {
     case notificationCenterAtScreenLock = 400
 }
 
+@MainActor
 final class NotchSkyLight {
     /// `nil` if the private framework or any symbol couldn't be loaded —
     /// callers must treat that as "lock-screen visibility unavailable,"

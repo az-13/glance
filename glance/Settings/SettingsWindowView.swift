@@ -32,25 +32,29 @@ struct HeaderTrailingActionKey: PreferenceKey {
     }
 }
 
+@MainActor
 struct SettingsWindowView: View {
-    let environment: AppEnvironment
+    /// Ventura port: `@ObservedObject` (upstream: a plain `let` tracked by Observation). Its only `@Published` property
+    /// is `isDebugSectionRevealed`, which this view reads; everything else on it is a `let` controller.
+    @ObservedObject var environment: AppEnvironment
+    /// Ventura port: deliberately `@State`, not `@StateObject` — this view never reads the pager's live state (only
+    /// calls into it from closures), so it must not subscribe to it, or the whole window would re-render on every
+    /// frame of a swipe. The children that read it observe it themselves (`SettingsPagerStage`,
+    /// `SettingsPagerTabBar`, `EasterEggPeek`). `@State` keeps the one instance alive exactly as upstream's did.
     @State private var pager = SettingsPagerModel()
     @State private var headerTrailingAction: HeaderAction?
     /// A page's popup is up (see SettingsPopup): fades the window out behind it.
     @State private var isPopupShown = false
-    @Environment(\.dismissWindow) private var dismissWindow
 
     /// Defense-in-depth, not the primary gate: Settings is `.suppressed` at
     /// launch and `AppDelegate.revealSettingsWindow()` refuses to open it
     /// while onboarding is incomplete. A real user should never hit this
     /// branch, only a blank frame before `dismissWindow` closes it.
     var body: some View {
-        if GlanceSettings.shared.hasCompletedOnboarding {
-            settingsContent
-        } else {
-            Color.clear
-                .onAppear { dismissWindow(id: "settings") }
-        }
+        // Ventura port: upstream read `GlanceSettings.shared.hasCompletedOnboarding` right here and Observation
+        // tracked just that property. A small gate view now observes `GlanceSettings`, so a settings change (a slider
+        // drag, say) re-renders only the gate, not this whole window.
+        SettingsOnboardingGate(settings: GlanceSettings.shared, content: settingsContent)
     }
 
     private var settingsContent: some View {
@@ -94,7 +98,7 @@ struct SettingsWindowView: View {
         // Warms the camera list off the main thread, so the Camera page's
         // pickers already know device names when it first slides in.
         .task { _ = await CameraDeviceCatalog.loadAvailableDevices() }
-        .onChange(of: environment.isDebugSectionRevealed, initial: true) { _, revealed in
+        .onChangeCompat(of: environment.isDebugSectionRevealed, initial: true) { _, revealed in
             pager.setTabs(SettingsTab.visibleTabs(includingDebug: revealed))
         }
         // Watches the whole window's trackpad scrolls, so a horizontal
@@ -114,7 +118,12 @@ struct SettingsWindowView: View {
         .overlay(alignment: .top) {
             // Pages fade and blur themselves as they scroll beneath this
             // (see ScrollEdgeEffect), so the header needs no backdrop.
-            header
+            SettingsHeader(
+                placesMonitor: environment.placesMonitor,
+                pocController: environment.pocController,
+                trailingAction: headerTrailingAction,
+                showPlaces: { pager.select(.places) }
+            )
         }
         .overlay(alignment: .bottom) {
             SettingsPagerTabBar(
@@ -129,17 +138,36 @@ struct SettingsWindowView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .onPreferenceChange(HeaderTrailingActionKey.self) { headerTrailingAction = $0 }
     }
+}
 
-    /// Leading side stays empty — the window's real traffic lights are drawn
-    /// there by AppKit (see WindowConfiguringView). No background of its
-    /// own; page content dissolves beneath it instead (see ScrollEdgeEffect).
-    private var header: some View {
+/// Leading side stays empty — the window's real traffic lights are drawn
+/// there by AppKit (see WindowConfiguringView). No background of its
+/// own; page content dissolves beneath it instead (see ScrollEdgeEffect).
+///
+/// Ventura port: upstream's `header` was a computed property of `SettingsWindowView` reading
+/// `environment.placesMonitor.gate`, which Observation tracked through the environment. Pulled into its own view so it
+/// can observe `PlacesMonitor` directly; the layout, transitions and animations are unchanged.
+@MainActor
+private struct SettingsHeader: View {
+    @ObservedObject var placesMonitor: PlacesMonitor
+    let pocController: POCController
+    let trailingAction: HeaderAction?
+    let showPlaces: () -> Void
+
+    /// Ventura port: `arrow.trianglehead.clockwise.rotate.90` is an SF Symbols 6 (macOS 15+) name; macOS 13 has no
+    /// such glyph and would draw an empty button, so it gets the classic refresh arrow.
+    private static var refreshSymbolName: String {
+        if #available(macOS 15.0, *) { return "arrow.trianglehead.clockwise.rotate.90" }
+        return "arrow.clockwise"
+    }
+
+    var body: some View {
         HStack(spacing: 8) {
             Spacer()
 
-            if let headerTrailingAction {
-                Button(action: headerTrailingAction.perform) {
-                    Image(systemName: "arrow.trianglehead.clockwise.rotate.90")
+            if let trailingAction {
+                Button(action: trailingAction.perform) {
+                    Image(systemName: Self.refreshSymbolName)
                         .font(.system(size: 13))
                         .foregroundStyle(SettingsMetrics.textPrimary)
                         .frame(width: SettingsMetrics.headerButtonHeight, height: SettingsMetrics.headerButtonHeight)
@@ -158,26 +186,82 @@ struct SettingsWindowView: View {
             }
 
             // Only while Places is on — there's nothing to report otherwise.
-            if environment.placesMonitor.gate != .notRequired {
-                PlacesHeaderButton(placesMonitor: environment.placesMonitor) {
-                    pager.select(.places)
+            if placesMonitor.gate != .notRequired {
+                PlacesHeaderButton(placesMonitor: placesMonitor) {
+                    showPlaces()
                 }
                 .transition(.opacity)
             }
 
-            SessionLockButton(pocController: environment.pocController)
+            SessionLockButton(pocController: pocController)
         }
-        .animation(SettingsMetrics.stateTransitionAnimation, value: environment.placesMonitor.gate == .notRequired)
-        .animation(.easeOut(duration: 0.18), value: headerTrailingAction == nil)
+        .animation(SettingsMetrics.stateTransitionAnimation, value: placesMonitor.gate == .notRequired)
+        .animation(.easeOut(duration: 0.18), value: trailingAction == nil)
         .padding(.horizontal, SettingsMetrics.contentHorizontalPadding)
         .frame(height: SettingsMetrics.headerHeight)
     }
 }
 
+/// Ventura port: shows `content` once onboarding is complete, else closes the window (see `SettingsWindowView.body`).
+/// Observes `GlanceSettings` so it notices `hasCompletedOnboarding` flipping while the window is open.
+@MainActor
+private struct SettingsOnboardingGate<Content: View>: View {
+    @ObservedObject var settings: GlanceSettings
+    let content: Content
+
+    var body: some View {
+        if settings.hasCompletedOnboarding {
+            content
+        } else if #available(macOS 14.0, *) {
+            DismissSettingsWindowOnAppear()
+        } else {
+            // Ventura port: `dismissWindow` is macOS 14+; close the hosting `NSWindow` directly instead — what
+            // `dismissWindow(id: "settings")` does for this single-window scene.
+            Color.clear
+                .background(HostingWindowCloser())
+        }
+    }
+}
+
+@available(macOS 14.0, *)
+@MainActor
+private struct DismissSettingsWindowOnAppear: View {
+    @Environment(\.dismissWindow) private var dismissWindow
+
+    var body: some View {
+        Color.clear
+            .onAppear { dismissWindow(id: "settings") }
+    }
+}
+
+/// Ventura port: closes whichever window this view lands in, a runloop turn later (mutating the window mid SwiftUI
+/// render pass is what `WindowConfiguringView` warns against).
+@MainActor
+private struct HostingWindowCloser: NSViewRepresentable {
+    func makeNSView(context: Context) -> HostingWindowCloserView {
+        HostingWindowCloserView()
+    }
+
+    func updateNSView(_ nsView: HostingWindowCloserView, context: Context) {}
+}
+
+@MainActor
+private final class HostingWindowCloserView: NSView {
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let window else { return }
+        DispatchQueue.main.async { [weak window] in
+            window?.close()
+        }
+    }
+}
+
 /// Reads the pager's live state in its own body, so only the tab bar — not
 /// the whole window — re-renders on every frame of a swipe.
+@MainActor
 private struct SettingsPagerTabBar: View {
-    let pager: SettingsPagerModel
+    /// Ventura port: `@ObservedObject` (upstream: a plain `let` tracked by Observation).
+    @ObservedObject var pager: SettingsPagerModel
     let isDebugSectionRevealed: Bool
 
     var body: some View {
@@ -199,8 +283,11 @@ private struct SettingsPagerTabBar: View {
 /// Its inputs are just the tab and a stable environment reference, so
 /// SwiftUI skips re-evaluating page bodies while the pager re-renders
 /// positions every frame.
+@MainActor
 private struct SettingsPageScroll: View {
     let tab: SettingsTab
+    /// Ventura port: stays a plain `let` — only `AppEnvironment`'s `let` controllers are read here, never its one
+    /// `@Published` flag, and each page observes the controllers it reads itself.
     let environment: AppEnvironment
     /// Set by a page via `SettingsLightSweepKey` (Places' "Turn on" intro).
     @State private var showsLightSweep = false
@@ -216,6 +303,8 @@ private struct SettingsPageScroll: View {
                 // between the header and the first row.
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+        // Ventura port: lets rows' `scrollEdgeBlur()` find this scroll view on macOS 13 (no-op on 14+).
+        .scrollEdgeBlurViewport()
         // Fixed to the viewport, so rows dissolve as they scroll under the
         // header or the tab bar; rows also blur themselves via `scrollEdgeBlur()`.
         .mask { ScrollEdgeFeatherMask() }
@@ -270,7 +359,10 @@ private struct SettingsPageScroll: View {
 /// Core ML pipeline alive for the app's entire background lifetime wastes a
 /// substantial amount of memory. Create it only when that tab is selected and
 /// release it again as soon as the user leaves.
+@MainActor
 private struct LazyFaceLabPage: View {
+    /// Ventura port: stays `@State` (an optional created on demand can't be a `@StateObject`). This view only checks
+    /// whether it exists; `FaceLabView` observes the controller itself.
     @State private var controller: FaceLabController?
 
     var body: some View {

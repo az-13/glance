@@ -8,6 +8,9 @@
 
 import AppKit
 
+// Ventura port: explicitly `@MainActor` — upstream's default actor isolation made it so implicitly, and it calls into
+// main-actor state (`FaceEnrollmentStore.shared`, `NSApp`).
+@MainActor
 enum GlanceDataReset {
     /// Relaunching rather than resetting in place: settings, the coordinator, Places, the status item and the updater all
     /// read their state once at launch, so a new process is the only way to be sure nothing keeps an old value around.

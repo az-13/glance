@@ -8,6 +8,7 @@ import SwiftUI
 import AVFoundation
 import AppKit
 
+@MainActor
 struct CameraPreviewView: NSViewRepresentable {
     let session: AVCaptureSession
     var faces: [DetectedFace] = []
@@ -21,6 +22,7 @@ struct CameraPreviewView: NSViewRepresentable {
     }
 }
 
+@MainActor
 final class PreviewHostView: NSView {
     private let previewLayer: AVCaptureVideoPreviewLayer
     private var boxLayers: [CAShapeLayer] = []

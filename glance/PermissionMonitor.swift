@@ -9,7 +9,7 @@
 
 import AppKit
 @preconcurrency import AVFoundation
-import Observation
+import Combine
 
 enum GlancePermission: Hashable {
     case camera
@@ -37,14 +37,13 @@ enum GlancePermission: Hashable {
     }
 }
 
-@Observable
 @MainActor
-final class PermissionMonitor {
-    private(set) var cameraStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
-    private(set) var accessibilityGranted: Bool = KeystrokeInjector.isAccessibilityTrusted()
+final class PermissionMonitor: ObservableObject {
+    @Published private(set) var cameraStatus: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published private(set) var accessibilityGranted: Bool = KeystrokeInjector.isAccessibilityTrusted()
 
     /// Called whenever `missing` changes, so AppKit code (the status item) can follow without observing.
-    @ObservationIgnored var onMissingChanged: (() -> Void)?
+    var onMissingChanged: (() -> Void)?
 
     /// Permissions that are off. Always empty before onboarding finishes — the onboarding flow asks for these itself.
     var missing: [GlancePermission] {
@@ -55,13 +54,13 @@ final class PermissionMonitor {
         return result
     }
 
-    @ObservationIgnored private var pollTask: Task<Void, Never>?
+    private var pollTask: Task<Void, Never>?
     /// Notification observers (focus, lock/unlock, wake) kept for the monitor's lifetime.
-    @ObservationIgnored private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
+    private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     /// Permissions already prompted for during the current loss; cleared once the permission comes back, so a later
     /// revocation prompts again but a user who dismisses the prompt isn't nagged every poll.
-    @ObservationIgnored private var promptedForCurrentLoss: Set<GlancePermission> = []
-    @ObservationIgnored private var lastMissing: [GlancePermission] = []
+    private var promptedForCurrentLoss: Set<GlancePermission> = []
+    private var lastMissing: [GlancePermission] = []
 
     /// Only a backstop: the triggers in `start()` cover the moments a missing permission actually matters.
     private static let pollInterval: Duration = .seconds(30 * 60)
@@ -92,7 +91,7 @@ final class PermissionMonitor {
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name) {
         let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.refresh() }
+            MainActor.assumeIsolatedCompat { self?.refresh() }
         }
         observers.append((center, token))
     }

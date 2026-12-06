@@ -15,6 +15,15 @@ enum NotchPanelStyle {
     case pill
 }
 
+// Ventura port: a hand-written `EnvironmentKey` — the `@Entry` macro this replaces needs the macOS 15 SDK. Same key, same
+// `.notch` default, same `\.notchPanelStyle` key path.
+private struct NotchPanelStyleKey: EnvironmentKey {
+    static let defaultValue: NotchPanelStyle = .notch
+}
+
 extension EnvironmentValues {
-    @Entry var notchPanelStyle: NotchPanelStyle = .notch
+    var notchPanelStyle: NotchPanelStyle {
+        get { self[NotchPanelStyleKey.self] }
+        set { self[NotchPanelStyleKey.self] = newValue }
+    }
 }

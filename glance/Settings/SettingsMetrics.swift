@@ -233,7 +233,14 @@ enum SettingsMetrics {
     /// A list row being added or removed: it un-blurs and opens up, or
     /// blurs, fades and closes up (see CollapseTransition). No bounce — an
     /// overshoot would briefly push the gap past its size.
-    static let rowTransitionAnimation = Animation.smooth(duration: 0.4)
+    static let rowTransitionAnimation: Animation = {
+        if #available(macOS 14.0, *) {
+            return .smooth(duration: 0.4)
+        }
+        // Ventura port: `.smooth(duration:)` is macOS 14+. It is a zero-bounce spring whose response is the duration —
+        // i.e. exactly this critically damped spring.
+        return .spring(response: 0.4, dampingFraction: 1)
+    }()
     /// How blurred the row is while hidden.
     static let rowTransitionBlur: CGFloat = 8
     /// After the add-location popup starts closing, how long before the new

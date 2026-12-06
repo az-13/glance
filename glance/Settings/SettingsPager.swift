@@ -18,7 +18,7 @@
 //
 
 import AppKit
-import Observation
+import Combine
 import QuartzCore
 import SwiftUI
 
@@ -29,60 +29,66 @@ struct PagerSpring {
     var dampingRatio: Double
 }
 
-@Observable
-final class SettingsPagerModel: NSObject {
+// Ventura port: upstream was `@Observable`. The three transition values and the easter egg's state are `@Published`
+// (the former `@ObservationIgnored` members stay plain). Views reading the live transition (`SettingsPagerStage`,
+// `SettingsPagerTabBar`, `EasterEggPeek`) observe the whole model; `SettingsWindowView` and `SettingsEasterEggLayer`
+// deliberately don't, so they stay idle through ordinary swipes as upstream's did.
+@MainActor
+final class SettingsPagerModel: NSObject, ObservableObject {
     /// The settled page; the outgoing page while a transition is underway.
-    private(set) var current: SettingsTab = .general
+    @Published private(set) var current: SettingsTab = .general
     /// The page being revealed. `nil` when settled — or while rubber-banding
     /// past the first/last tab, where there is nothing to reveal.
-    private(set) var incoming: SettingsTab?
+    @Published private(set) var incoming: SettingsTab?
     /// Horizontal displacement of `current`. Negative pushes it left, which
     /// reveals the next tab from the trailing edge; positive reveals the
     /// previous tab from the leading edge.
-    private(set) var offset: CGFloat = 0 {
+    @Published private(set) var offset: CGFloat = 0 {
         didSet { refreshEasterEggPeekEdge() }
     }
 
-    @ObservationIgnored var pageWidth: CGFloat = SettingsMetrics.windowSize.width
-    @ObservationIgnored private(set) var tabs: [SettingsTab] = SettingsTab.visibleTabs(includingDebug: false)
+    var pageWidth: CGFloat = SettingsMetrics.windowSize.width
+    private(set) var tabs: [SettingsTab] = SettingsTab.visibleTabs(includingDebug: false)
 
     // MARK: Interaction state
 
-    @ObservationIgnored private(set) var isInteracting = false
+    private(set) var isInteracting = false
     /// Set while a page's popup is up: no swiping or switching tabs beneath it.
-    @ObservationIgnored var isLocked = false
+    var isLocked = false
     /// The finger's unresisted translation, so rubber-banding can be undone
     /// exactly as the finger comes back.
-    @ObservationIgnored private var rawOffset: CGFloat = 0
-    @ObservationIgnored private var velocitySamples: [(time: TimeInterval, delta: CGFloat)] = []
+    private var rawOffset: CGFloat = 0
+    private var velocitySamples: [(time: TimeInterval, delta: CGFloat)] = []
     /// The page a release would land on as of the last haptic, so the
     /// trackpad clicks exactly when that changes — see `updateLandingHaptic`.
-    @ObservationIgnored private var hapticLandingTab: SettingsTab?
+    private var hapticLandingTab: SettingsTab?
     /// How many of the easter egg's charge-up haptic ticks this pull has
     /// already played — see `updateEasterEgg`.
-    @ObservationIgnored private var easterEggTicksPlayed = 0
+    private var easterEggTicksPlayed = 0
 
     // MARK: Easter egg
 
     /// Bumped each time a pull past either end releases the easter egg; the
     /// burst layer watches it to spit out a fresh volley of icons.
-    private(set) var easterEggReleases = 0
+    @Published private(set) var easterEggReleases = 0
     /// Which window edge the latest release spat its icons out of.
-    private(set) var lastEasterEggEdge: HorizontalEdge = .leading
+    @Published private(set) var lastEasterEggEdge: HorizontalEdge = .leading
     /// The edge whose easter egg icon is currently peeking in, if any.
     /// Stored (not derived from `offset`) and only written when it actually
     /// changes, so the peek views stay idle through ordinary swipes instead
     /// of re-rendering on every frame of every one.
-    private(set) var easterEggPeekEdge: HorizontalEdge?
+    @Published private(set) var easterEggPeekEdge: HorizontalEdge?
 
     // MARK: Spring state
 
-    @ObservationIgnored private weak var hostView: NSView?
-    @ObservationIgnored private var displayLink: CADisplayLink?
-    @ObservationIgnored private var springTarget: CGFloat = 0
-    @ObservationIgnored private var springVelocity: CGFloat = 0
-    @ObservationIgnored private var spring = SettingsMetrics.pageSettleSpring
-    @ObservationIgnored private var lastFrameTime: CFTimeInterval?
+    private weak var hostView: NSView?
+    /// Ventura port: `NSView.displayLink(target:selector:)` (a `CADisplayLink`) is macOS 14+; `DisplayLinkCompat`
+    /// drives the same per-frame `step` from a `CVDisplayLink` on the main thread.
+    private var displayLink: DisplayLinkCompat?
+    private var springTarget: CGFloat = 0
+    private var springVelocity: CGFloat = 0
+    private var spring = SettingsMetrics.pageSettleSpring
+    private var lastFrameTime: CFTimeInterval?
 
     private var isAnimating: Bool { displayLink != nil }
 
@@ -419,14 +425,12 @@ final class SettingsPagerModel: NSObject {
             return
         }
         if displayLink == nil {
-            let link = hostView.displayLink(target: self, selector: #selector(step(_:)))
-            link.add(to: .main, forMode: .common)
-            displayLink = link
+            displayLink = DisplayLinkCompat { [weak self] link in self?.step(link) }
             lastFrameTime = nil
         }
     }
 
-    @objc private func step(_ link: CADisplayLink) {
+    private func step(_ link: DisplayLinkCompat) {
         let now = link.targetTimestamp
         let dt = min(lastFrameTime.map { now - $0 } ?? (link.targetTimestamp - link.timestamp), 1.0 / 30)
         lastFrameTime = now
@@ -480,8 +484,11 @@ final class SettingsPagerModel: NSObject {
 /// page travels a little less than a full page width, so it starts tucked
 /// beneath the outgoing page's edge, and fades/blurs in from nothing with its
 /// facing edge feathered so the overlap reads as one soft hand-off.
+@MainActor
 struct SettingsPagerStage<Page: View>: View {
-    let model: SettingsPagerModel
+    /// Ventura port: `@ObservedObject` (upstream: a plain `let` tracked by Observation) — the stage re-lays both
+    /// pages on every change of `offset`/`current`/`incoming`, as upstream's did.
+    @ObservedObject var model: SettingsPagerModel
     @ViewBuilder let page: (SettingsTab) -> Page
 
     var body: some View {
@@ -520,12 +527,20 @@ struct SettingsPagerStage<Page: View>: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { newWidth in
-            model.pageWidth = newWidth
+        // Ventura port: `onGeometryChange(for:of:action:)` isn't in the macOS 14 SDK; a background reader reports the
+        // same width, initially and on every change.
+        .background {
+            GeometryReader { proxy in
+                Color.clear
+                    .onChangeCompat(of: proxy.size.width, initial: true) { _, newWidth in
+                        model.pageWidth = newWidth
+                    }
+            }
         }
     }
 }
 
+@MainActor
 private struct PagerPageStyle: ViewModifier {
     var offsetX: CGFloat
     var opacity: Double
@@ -566,6 +581,7 @@ private struct PagerPageStyle: ViewModifier {
     }
 }
 
+@MainActor
 private struct EdgeFeatherMask: View {
     var leading: CGFloat
     var trailing: CGFloat
@@ -607,6 +623,7 @@ private struct EdgeFeatherMask: View {
 /// first few points: vertical ones pass through untouched to the page's
 /// scroll view; horizontal ones are swallowed (including their momentum
 /// tail) and drive the pager 1:1 with the fingers.
+@MainActor
 struct SettingsPagerGestureRecognizer: NSViewRepresentable {
     let model: SettingsPagerModel
 
@@ -620,6 +637,7 @@ struct SettingsPagerGestureRecognizer: NSViewRepresentable {
     }
 }
 
+@MainActor
 final class PagerGestureView: NSView {
     private enum Axis { case undecided, horizontal, vertical }
 
@@ -739,6 +757,7 @@ final class PagerGestureView: NSView {
 /// fairly light on their own; `.levelChange` is the firmest, and two of them
 /// fired a beat apart fuse into one solid, unmistakable "thunk" rather than
 /// reading as a double click.
+@MainActor
 enum SettingsHaptics {
     /// Gap between the two pulses — short enough to feel like one event.
     private static let secondPulseDelay: TimeInterval = 0.03

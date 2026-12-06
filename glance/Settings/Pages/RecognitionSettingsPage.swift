@@ -5,14 +5,19 @@
 
 import SwiftUI
 
+@MainActor
 struct RecognitionSettingsPage: View {
-    @Bindable var coordinator: FaceUnlockCoordinator
-    @Bindable var pocController: POCController
-    @Bindable private var settings = GlanceSettings.shared
+    @ObservedObject var coordinator: FaceUnlockCoordinator
+    @ObservedObject var pocController: POCController
+    @ObservedObject private var settings = GlanceSettings.shared
 
     @State private var isUnlocking = false
     @State private var isPreviewingEdgeLight = false
     @State private var sessionError: String?
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change — so only `$phase` is followed, and the `onChange` below reads this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     /// Read from `POCController`, not a local copy — same reasoning as
     /// `PasswordSettingsPage`.
@@ -34,7 +39,8 @@ struct RecognitionSettingsPage: View {
         .onAppear { pocController.refreshCredentialStatus() }
         // Password/name/enrollment flows run in the notch, outside this
         // window, so nothing else prompts a re-check once one closes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
         }
@@ -155,15 +161,30 @@ struct RecognitionSettingsPage: View {
     /// Shows the edge light for a few seconds; filled and accent-tinted while it's up.
     private var edgeLightPreviewButton: some View {
         Button(action: previewEdgeLight) {
-            Image(systemName: isPreviewingEdgeLight ? "eye.fill" : "eye")
-                .font(.system(size: 13, weight: .regular))
-                .foregroundStyle(isPreviewingEdgeLight ? GlanceTheme.accent : SettingsMetrics.textTertiary)
-                .contentTransition(.symbolEffect(.replace))
+            if #available(macOS 14.0, *) {
+                edgeLightPreviewGlyph
+                    .contentTransition(.symbolEffect(.replace))
+            } else {
+                // Ventura port: SF Symbol effects (the Replace content transition) are macOS 14+. Approximates
+                // Replace by hand: the outgoing glyph shrinks and fades as the new one grows in over it.
+                ZStack {
+                    edgeLightPreviewGlyph
+                        .id(isPreviewingEdgeLight)
+                        .transition(.scale(scale: 0.5).combined(with: .opacity))
+                }
+                .animation(.easeInOut(duration: 0.25), value: isPreviewingEdgeLight)
+            }
         }
         .buttonStyle(.plain)
         .disabled(isPreviewingEdgeLight)
         .help("Preview edge light")
         .accessibilityLabel("Preview edge light")
+    }
+
+    private var edgeLightPreviewGlyph: some View {
+        Image(systemName: isPreviewingEdgeLight ? "eye.fill" : "eye")
+            .font(.system(size: 13, weight: .regular))
+            .foregroundStyle(isPreviewingEdgeLight ? GlanceTheme.accent : SettingsMetrics.textTertiary)
     }
 
     private func previewEdgeLight() {

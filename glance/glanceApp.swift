@@ -9,6 +9,7 @@ import SwiftUI
 import UserNotifications
 
 @main
+@MainActor
 struct glanceApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
@@ -16,7 +17,27 @@ struct glanceApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
+        // Ventura port: must stay the first scene — see `launchPlaceholderWindow`.
+        launchPlaceholderWindow
         settingsWindow
+    }
+
+    /// Ventura port: stands in for the Settings window's `.defaultLaunchBehavior(.suppressed)`, which is macOS 15 (absent
+    /// from the macOS 14 SDK). Without it SwiftUI opens the app's primary scene — the first `Window` in `body` — at every
+    /// launch, already on screen by `applicationDidFinishLaunching`, so closing it there isn't enough either: the Settings
+    /// content's `WindowConfiguringView` re-shows its window a runloop later and activates the app. So the primary scene is
+    /// this empty, invisible placeholder instead, which closes itself the moment SwiftUI opens it; Settings becomes a
+    /// secondary scene that only `openWindow(id: "settings")` ever opens, as upstream. `.commandsRemoved()` keeps the
+    /// placeholder out of the Window menu. Verified on macOS 13.7: only the first `Window` scene opens at launch, the
+    /// placeholder never becomes visible or activates the app, and `openWindow(id:)` still opens Settings afterwards.
+    private var launchPlaceholderWindow: some Scene {
+        Window("", id: "launchPlaceholder") {
+            LaunchPlaceholderCloser()
+                .frame(width: 1, height: 1)
+        }
+        .defaultSize(width: 1, height: 1)
+        .windowStyle(.hiddenTitleBar)
+        .commandsRemoved()
     }
 
     /// Suppressed so Settings doesn't appear on launch/restore. `openWindow` is captured here, not in `onAppear`, since the
@@ -32,6 +53,8 @@ struct glanceApp: App {
                 .onAppear {
                     delegate.bindOpenWindowAction { open(id: "settings") }
                 }
+                // Ventura port: stands in for `.restorationBehavior(.disabled)` below.
+                .background(SettingsWindowRestorationDisabler())
         }
         // Deliberately no `.windowResizability(.contentSize)`: it kept re-deriving the window size from the titlebar band,
         // growing the window whenever that band's height changed. Size is set once by WindowConfiguringView instead.
@@ -41,11 +64,58 @@ struct glanceApp: App {
         .defaultSize(SettingsMetrics.windowSize)
         .windowStyle(.hiddenTitleBar)
         .defaultPosition(.center)
-        .defaultLaunchBehavior(.suppressed)
-        .restorationBehavior(.disabled)
+        // Ventura port: upstream's `.defaultLaunchBehavior(.suppressed)` and `.restorationBehavior(.disabled)` are macOS 15
+        // and absent from the macOS 14 SDK. Launch suppression is `launchPlaceholderWindow` above; restoration is turned off
+        // on the window itself by `SettingsWindowRestorationDisabler`.
     }
 }
 
+/// Ventura port: the content of `glanceApp.launchPlaceholderWindow`. Hides its window before it is ever drawn and closes it
+/// a runloop later — every time SwiftUI opens it, not just at launch, so a reopen that SwiftUI routes to the primary scene
+/// stays invisible too.
+private struct LaunchPlaceholderCloser: NSViewRepresentable {
+    func makeNSView(context: Context) -> CloserView { CloserView() }
+    func updateNSView(_ nsView: CloserView, context: Context) {}
+
+    final class CloserView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            // Synchronous so the placeholder is transparent from its very first frame (it isn't ordered on screen yet
+            // here). Only `alphaValue`: this window hosts nothing but this view, so there is no SwiftUI render pass for
+            // the mutation to collide with (cf. `WindowConfiguringView`, which defers everything for that reason).
+            window.alphaValue = 0
+            DispatchQueue.main.async { [weak window] in
+                // Already gone if `presentOnboardingGate()` closed every main window first.
+                guard let window, window.isVisible else { return }
+                window.close()
+            }
+        }
+    }
+}
+
+/// Ventura port: `.restorationBehavior(.disabled)` (macOS 15) kept the Settings window out of state restoration, so a quit
+/// or logout with Settings open never brings it back at the next launch. `NSWindow.isRestorable = false` is the AppKit
+/// equivalent. Deferred a runloop, like every mutation of this window (see `WindowConfiguringView`).
+private struct SettingsWindowRestorationDisabler: NSViewRepresentable {
+    func makeNSView(context: Context) -> DisablerView { DisablerView() }
+    func updateNSView(_ nsView: DisablerView, context: Context) {}
+
+    final class DisablerView: NSView {
+        /// Purely a window hook: never takes clicks or drags from the Settings content above it.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard window != nil else { return }
+            DispatchQueue.main.async { [weak window] in
+                window?.isRestorable = false
+            }
+        }
+    }
+}
+
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate {
     /// Owns the long-lived controllers so every Settings page and the menu bar's session row share the same instances instead of
     /// each spinning up its own camera/lock-monitor (see AppEnvironment.swift). Lives here rather than as `@State` because
@@ -106,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
         sessionChangeObserver = NotificationCenter.default.addObserver(
             forName: .secureCredentialSessionDidChange, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
+            MainActor.assumeIsolatedCompat {
                 self?.updateStatusItemForPermissions()
                 self?.updateSessionMenuItem()
                 // The "turned off" notice is stale the moment Glance is back on.
@@ -444,7 +514,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, UNUser
     ) {
         let isAutoLockNotice = response.notification.request.identifier == SessionAutoLocker.noticeIdentifier
         DispatchQueue.main.async { [weak self] in
-            MainActor.assumeIsolated {
+            MainActor.assumeIsolatedCompat {
                 if isAutoLockNotice, !SecureCredentialManager.isSessionUnlocked { self?.toggleSession() }
             }
         }
@@ -566,6 +636,7 @@ private enum MenuBarBadge {
 
 /// The menu's header: two rounded tiles, icon above text — Glance on/off/paused (clickable, toggles the session) and, while
 /// Places is on, the trusted network or location (display only). With Places off the first tile spans the full width.
+@MainActor
 private final class StatusTilesView: NSView {
     enum SessionState { case on, off, paused }
 
@@ -667,6 +738,7 @@ private final class StatusTilesView: NSView {
 
 /// One rounded tile: icon above a single line of text. Interactive tiles draw their own hover/pressed fill (menus don't
 /// highlight custom views) and close the menu before acting.
+@MainActor
 private final class StatusTileView: NSView {
     var onClick: (() -> Void)?
 

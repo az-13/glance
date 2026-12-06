@@ -11,7 +11,7 @@ import CoreGraphics
 import Foundation
 
 /// Where a `GlareFaceMask` came from — shown in Face Lab so a fallback frame is recognizable.
-nonisolated enum GlareMaskSource: String, Equatable {
+enum GlareMaskSource: String, Equatable {
     /// Fitted to Vision's jawline, brows and eyes — the normal case.
     case landmarks
     /// No usable landmarks: a conservative oval inside the face bounding box.
@@ -26,7 +26,7 @@ nonisolated enum GlareMaskSource: String, Equatable {
 /// the glass-glare signature — so anything off the face has to be excluded, not just discounted.
 /// Inside the oval, weight is full across the inner core and eases to zero at the rim, where the
 /// "face" pixels are really hair edges, ears and background bleed.
-nonisolated struct GlareFaceMask: Equatable {
+struct GlareFaceMask: Equatable {
     let center: CGPoint
     /// Half-width along the eye line.
     let semiAxisX: CGFloat

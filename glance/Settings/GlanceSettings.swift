@@ -7,7 +7,7 @@
 //
 
 import Foundation
-import Observation
+import Combine
 
 /// How long the Touch-ID-unlocked session may sit idle before it re-locks.
 enum AutoLockInterval: Int, CaseIterable, Identifiable {
@@ -95,9 +95,13 @@ enum UnlockTrigger: String, CaseIterable, Identifiable {
     }
 }
 
-@Observable
+// Ventura port: upstream was `@Observable`. Every stored setting is now `@Published` (the former `@ObservationIgnored`
+// members stay plain), so views holding `GlanceSettings.shared` as `@ObservedObject` re-render on any change, and
+// non-view code can subscribe per property via `$setting`. `@Published` fires in willSet: read the value a sink is
+// handed, not `GlanceSettings.shared.x`, inside one. A reassignment inside a `didSet` below re-enters that `didSet`
+// once, exactly as the comments describe.
 @MainActor
-final class GlanceSettings {
+final class GlanceSettings: ObservableObject {
     static let shared = GlanceSettings()
 
     private enum Key {
@@ -135,30 +139,30 @@ final class GlanceSettings {
         static let placesShowsLockScreenNotice = "GlanceSettings.placesShowsLockScreenNotice"
     }
 
-    @ObservationIgnored private let defaults = UserDefaults.standard
+    private let defaults = UserDefaults.standard
     /// AppKit owns the actual status item. This callback keeps the persisted
     /// preference independent from that UI lifecycle.
-    @ObservationIgnored private var menuBarVisibilityDidChange: ((Bool) -> Void)?
+    private var menuBarVisibilityDidChange: ((Bool) -> Void)?
 
-    var isFaceUnlockEnabled: Bool {
+    @Published var isFaceUnlockEnabled: Bool {
         didSet { defaults.set(isFaceUnlockEnabled, forKey: Key.isFaceUnlockEnabled) }
     }
-    var matchThreshold: Float {
+    @Published var matchThreshold: Float {
         didSet { defaults.set(matchThreshold, forKey: Key.matchThreshold) }
     }
     /// Master switch for liveness checking. Off means face recognition
     /// alone decides an unlock — a photo of the enrolled user would pass.
-    var livenessChecksEnabled: Bool {
+    @Published var livenessChecksEnabled: Bool {
         didSet { defaults.set(livenessChecksEnabled, forKey: Key.livenessChecksEnabled) }
     }
     /// Light (deny-only) vs Heavy (deny plus a required proof of life) —
     /// see `LivenessMode`.
-    var livenessMode: LivenessMode {
+    @Published var livenessMode: LivenessMode {
         didSet { defaults.set(livenessMode.rawValue, forKey: Key.livenessMode) }
     }
     /// Mirrored into `FaceRecognitionPipeline.minimumProminentFaceWidth` on
     /// every change, since that's read from a background `nonisolated` context.
-    var minimumFaceWidth: Float {
+    @Published var minimumFaceWidth: Float {
         didSet {
             defaults.set(minimumFaceWidth, forKey: Key.minimumFaceWidth)
             FaceRecognitionPipeline.minimumProminentFaceWidth = minimumFaceWidth
@@ -167,10 +171,10 @@ final class GlanceSettings {
     /// The remembered choice (`.minimal`/`.original` only); `showUnlockAnimation`
     /// tracks on/off separately so toggling back on restores the prior pick.
     /// Read `effectiveUnlockAnimationStyle`, not this, to decide what to show.
-    var unlockAnimationStyle: UnlockAnimationStyle {
+    @Published var unlockAnimationStyle: UnlockAnimationStyle {
         didSet { defaults.set(unlockAnimationStyle.rawValue, forKey: Key.unlockAnimationStyle) }
     }
-    var showUnlockAnimation: Bool {
+    @Published var showUnlockAnimation: Bool {
         didSet { defaults.set(showUnlockAnimation, forKey: Key.showUnlockAnimation) }
     }
 
@@ -182,7 +186,7 @@ final class GlanceSettings {
 
     /// Which signals arm Face Unlock. Persisted as raw-value strings; the
     /// setter refuses to store an empty set (see `UnlockTrigger`).
-    var unlockTriggers: Set<UnlockTrigger> {
+    @Published var unlockTriggers: Set<UnlockTrigger> {
         didSet {
             // Belt-and-braces behind the picker's own min-one rule. This
             // reassignment re-enters didSet once, then terminates since the
@@ -193,13 +197,13 @@ final class GlanceSettings {
             defaults.set(unlockTriggers.map(\.rawValue), forKey: Key.unlockTriggers)
         }
     }
-    var retryOnHover: Bool {
+    @Published var retryOnHover: Bool {
         didSet { defaults.set(retryOnHover, forKey: Key.retryOnHover) }
     }
     /// How long each scan cycle looks for a face before giving up. Must stay
     /// equal to `FaceUnlockCoordinator.scanWindowDuration` and
     /// `NotchOverlayController.scanTimeoutDuration`.
-    var faceDetectionSeconds: Int {
+    @Published var faceDetectionSeconds: Int {
         didSet {
             // Only reassign when clamping actually changes the value —
             // unconditional reassignment would recurse infinitely, since the
@@ -213,28 +217,28 @@ final class GlanceSettings {
             defaults.set(faceDetectionSeconds, forKey: Key.faceDetectionSeconds)
         }
     }
-    var autoRetryOnce: Bool {
+    @Published var autoRetryOnce: Bool {
         didSet { defaults.set(autoRetryOnce, forKey: Key.autoRetryOnce) }
     }
     /// Trackpad haptic on hovering the notch/pill and on a successful unlock —
     /// see `NotchOverlayView`'s hover handler and `.onChange(of: controller.phase)`.
-    var hapticFeedbackEnabled: Bool {
+    @Published var hapticFeedbackEnabled: Bool {
         didSet { defaults.set(hapticFeedbackEnabled, forKey: Key.hapticFeedbackEnabled) }
     }
     /// Chime on a successful face unlock — see `UnlockSound`.
-    var playUnlockSound: Bool {
+    @Published var playUnlockSound: Bool {
         didSet { defaults.set(playUnlockSound, forKey: Key.playUnlockSound) }
     }
     /// Lights the screen edges during a scan when the camera image is too dark — see `EdgeLightController`.
-    var edgeLightEnabled: Bool {
+    @Published var edgeLightEnabled: Bool {
         didSet { defaults.set(edgeLightEnabled, forKey: Key.edgeLightEnabled) }
     }
-    var edgeLightSensitivity: EdgeLightSensitivity {
+    @Published var edgeLightSensitivity: EdgeLightSensitivity {
         didSet { defaults.set(edgeLightSensitivity.rawValue, forKey: Key.edgeLightSensitivity) }
     }
     /// Hiding the status item does not quit Glance; a relaunch still routes
     /// through `AppDelegate.applicationShouldHandleReopen` to show Settings.
-    var showsInMenuBar: Bool {
+    @Published var showsInMenuBar: Bool {
         didSet {
             defaults.set(showsInMenuBar, forKey: Key.showsInMenuBar)
             menuBarVisibilityDidChange?(showsInMenuBar)
@@ -253,48 +257,48 @@ final class GlanceSettings {
     /// Which display Face Unlock shows on. `nil` means `NotchGeometry.preferredScreen()`'s
     /// default, re-evaluated live; a pinned display has deliberately no
     /// fallback if disconnected (see `FaceUnlockCoordinator.evaluateTrigger()`).
-    var preferredDisplayID: String? {
+    @Published var preferredDisplayID: String? {
         didSet { defaults.set(preferredDisplayID, forKey: Key.preferredDisplayID) }
     }
     /// The chosen display's name at pick time — cosmetic only, so the row can
     /// show something recognizable when that display is disconnected.
-    var preferredDisplayName: String? {
+    @Published var preferredDisplayName: String? {
         didSet { defaults.set(preferredDisplayName, forKey: Key.preferredDisplayName) }
     }
     /// Enforced by `SessionAutoLocker`, not here — this is only the stored
     /// preference.
-    var autoLockInterval: AutoLockInterval {
+    @Published var autoLockInterval: AutoLockInterval {
         didSet { defaults.set(autoLockInterval.rawValue, forKey: Key.autoLockIntervalDays) }
     }
     /// Device `uniqueID`s, not device objects — devices can disconnect/
     /// reconnect between launches, but their unique ID is stable.
-    var defaultCameraID: String? {
+    @Published var defaultCameraID: String? {
         didSet { defaults.set(defaultCameraID, forKey: Key.defaultCameraID) }
     }
-    var builtInDisplayCameraID: String? {
+    @Published var builtInDisplayCameraID: String? {
         didSet { defaults.set(builtInDisplayCameraID, forKey: Key.builtInDisplayCameraID) }
     }
-    var externalDisplayCameraID: String? {
+    @Published var externalDisplayCameraID: String? {
         didSet { defaults.set(externalDisplayCameraID, forKey: Key.externalDisplayCameraID) }
     }
 
     /// Gates first-run onboarding — `AppDelegate` shows it instead of the
     /// Settings window until this is `true`. Set once, by `OnboardingController`
     /// on the true first-run flow reaching `.complete`.
-    var hasCompletedOnboarding: Bool {
+    @Published var hasCompletedOnboarding: Bool {
         didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
     }
     /// Where to resume first-run onboarding if the app quit mid-flow; `nil`
     /// starts fresh at `.intro`. Steps depending on in-memory capture state
     /// collapse to `.preSetup` before storing, since that state doesn't
     /// survive a relaunch — see `OnboardingStep.resumeTarget`.
-    var onboardingResumeStep: OnboardingStep? {
+    @Published var onboardingResumeStep: OnboardingStep? {
         didSet { defaults.set(onboardingResumeStep?.rawValue, forKey: Key.onboardingResumeStep) }
     }
     /// The face an unfinished first-run onboarding already saved (it's committed at the
     /// password step, before liveness). A relaunched flow that re-enrolls overwrites this
     /// identity instead of adding a second one. Cleared when onboarding completes.
-    var onboardingSavedFaceID: UUID? {
+    @Published var onboardingSavedFaceID: UUID? {
         didSet { defaults.set(onboardingSavedFaceID?.uuidString, forKey: Key.onboardingSavedFaceID) }
     }
     /// Gates the one-time post-update notice for users who completed onboarding before the
@@ -303,23 +307,23 @@ final class GlanceSettings {
     /// `OnboardingController.startPostUpdateNotice()` once the standalone catch-up notice is
     /// acknowledged. Defaults `false`, so an upgrading 1.0 install (where this key has never
     /// been written) correctly triggers the catch-up flow once.
-    var hasAcknowledgedSecurityNotice: Bool {
+    @Published var hasAcknowledgedSecurityNotice: Bool {
         didSet { defaults.set(hasAcknowledgedSecurityNotice, forKey: Key.hasAcknowledgedSecurityNotice) }
     }
 
     /// Places: when on, Face Unlock only runs on a trusted network or at a trusted location — see `PlacesMonitor`.
-    var placesEnabled: Bool {
+    @Published var placesEnabled: Bool {
         didSet { defaults.set(placesEnabled, forKey: Key.placesEnabled) }
     }
-    var trustedNetworks: [TrustedNetwork] {
+    @Published var trustedNetworks: [TrustedNetwork] {
         didSet { Self.store(trustedNetworks, forKey: Key.trustedNetworks, in: defaults) }
     }
-    var trustedLocations: [TrustedLocation] {
+    @Published var trustedLocations: [TrustedLocation] {
         didSet { Self.store(trustedLocations, forKey: Key.trustedLocations, in: defaults) }
     }
     /// While Places has Glance paused, the lock screen still shows the notch — minimal style, Glance mark on the left and
     /// a location arrow that crosses itself out on the right — instead of nothing. See `NotchOverlayController.armPlacesNotice()`.
-    var placesShowsLockScreenNotice: Bool {
+    @Published var placesShowsLockScreenNotice: Bool {
         didSet { defaults.set(placesShowsLockScreenNotice, forKey: Key.placesShowsLockScreenNotice) }
     }
 

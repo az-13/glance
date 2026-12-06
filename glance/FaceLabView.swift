@@ -10,9 +10,26 @@
 import SwiftUI
 import Charts
 
+@MainActor
 struct FaceLabView: View {
     /// Retained only while the hidden debug tab is visible.
-    @Bindable var controller: FaceLabController
+    @ObservedObject var controller: FaceLabController
+
+    // Ventura port: with ObservableObject (no Observation on macOS 13) reading `controller.store.…` /
+    // `controller.pipeline.…` no longer re-renders this view when those nested objects change, so it observes them
+    // directly. The camera is observed by `CameraStatusRow` alone: it publishes every frame, and only that row reads it.
+    @ObservedObject private var store: FaceEnrollmentStore
+    @ObservedObject private var pipeline: FaceRecognitionPipeline
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`, which @Observable tracked straight from `body`.
+    /// Subscribing to `$phase` alone (not the whole controller) keeps the notch's frequent `content` updates during a
+    /// scan or onboarding from re-rendering this whole debug page.
+    @State private var notchPhase = NotchOverlayController.shared.phase
+
+    init(controller: FaceLabController) {
+        self.controller = controller
+        _store = ObservedObject(wrappedValue: controller.store)
+        _pipeline = ObservedObject(wrappedValue: controller.pipeline)
+    }
 
     var body: some View {
         ScrollView {
@@ -62,9 +79,10 @@ struct FaceLabView: View {
         .onDisappear {
             controller.stop()
         }
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
         // Guided enrollment runs in the notch, outside this view hierarchy, so nothing else prompts a re-read once
         // it closes. Same trick YourFaceSettingsPage uses.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             controller.store.reloadIfUnlocked()
         }
@@ -72,7 +90,7 @@ struct FaceLabView: View {
 
     /// True while the notch (a single shared panel) is already hosting an onboarding flow.
     private var enrollmentFlowIsRunning: Bool {
-        NotchOverlayController.shared.phase == .onboarding
+        notchPhase == .onboarding
     }
 
     // MARK: - Which embedder is active
@@ -119,26 +137,13 @@ struct FaceLabView: View {
     private var previewSection: some View {
         GroupBox("Camera Preview") {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Circle()
-                        .fill(controller.camera.isRunning ? .green : .gray)
-                        .frame(width: 10, height: 10)
-                    Text(controller.camera.isRunning ? "Running" : "Stopped")
-                    Spacer()
-                    Button(controller.camera.isRunning ? "Stop" : "Start") {
-                        if controller.camera.isRunning {
-                            controller.stop()
-                        } else {
-                            Task { await controller.start() }
-                        }
-                    }
-                }
-
-                if let error = controller.camera.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(.red)
-                }
+                // Ventura port: the running/error header moved into `CameraStatusRow` (same views, same stack) so it
+                // observes `CameraManager` itself.
+                CameraStatusRow(
+                    camera: controller.camera,
+                    start: { Task { await controller.start() } },
+                    stop: { controller.stop() }
+                )
 
                 CameraPreviewView(session: controller.camera.session, faces: controller.detectedFaces)
                     .frame(height: 300)
@@ -635,7 +640,42 @@ struct FaceLabView: View {
     }
 }
 
+/// Ventura port: Face Lab's camera header, split out of `FaceLabView.previewSection` unchanged so it can observe the
+/// `CameraManager` directly (a nested ObservableObject doesn't propagate). It re-renders on every camera frame — cheap
+/// for this row, where observing the camera from `FaceLabView` would rebuild the whole page per frame. Its body yields
+/// two views, which the enclosing `VStack` lays out exactly as it did the original inline header and error text.
+@MainActor
+private struct CameraStatusRow: View {
+    @ObservedObject var camera: CameraManager
+    let start: () -> Void
+    let stop: () -> Void
+
+    var body: some View {
+        HStack {
+            Circle()
+                .fill(camera.isRunning ? .green : .gray)
+                .frame(width: 10, height: 10)
+            Text(camera.isRunning ? "Running" : "Stopped")
+            Spacer()
+            Button(camera.isRunning ? "Stop" : "Start") {
+                if camera.isRunning {
+                    stop()
+                } else {
+                    start()
+                }
+            }
+        }
+
+        if let error = camera.errorMessage {
+            Text(error)
+                .font(.caption)
+                .foregroundStyle(.red)
+        }
+    }
+}
+
 /// One enrolled person: a summary line, actions, and a disclosure listing every stored sample's capture quality.
+@MainActor
 private struct IdentityRow: View {
     let identity: FaceIdentity
     let isStale: Bool

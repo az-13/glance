@@ -5,17 +5,26 @@
 
 import SwiftUI
 
+@MainActor
 struct CameraSettingsPage: View {
-    @Bindable var pocController: POCController
+    @ObservedObject var pocController: POCController
     /// Seeded from the last discovery, then refreshed off the main thread in
     /// `.task` — a discovery (and an `AVCaptureSession`) built in a `@State`
     /// initializer runs synchronously every time this view is constructed,
     /// which stalled the swipe onto this page.
     @State private var devices: [CameraDevice] = CameraDeviceCatalog.lastKnownDevices
-    @Bindable private var settings = GlanceSettings.shared
+    @ObservedObject private var settings = GlanceSettings.shared
     /// Created on first "Show preview", not up front — see `devices`.
     @State private var previewCamera: CameraManager?
     @State private var isPreviewShown = false
+    /// Ventura port: `CameraManager` is an `ObservableObject` now, and holding it in `@State` doesn't observe it. It
+    /// also publishes every frame (`currentFrame`), so rather than re-rendering the page per frame this mirrors only
+    /// `errorMessage` — the one thing the page reads from it — from its publisher (see `previewArea`).
+    @State private var previewErrorMessage: String?
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change — so only `$phase` is followed, and the `onChange` below reads this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     @State private var isUnlocking = false
     @State private var sessionError: String?
@@ -43,14 +52,15 @@ struct CameraSettingsPage: View {
         )
         .onAppear { pocController.refreshCredentialStatus() }
         .task { devices = await CameraDeviceCatalog.loadAvailableDevices() }
-        .onChange(of: isSessionUnlocked) { _, unlocked in
+        .onChangeCompat(of: isSessionUnlocked) { _, unlocked in
             guard !unlocked else { return }
             hidePreview()
         }
         .onDisappear { hidePreview() }
         // Password/name/enrollment flows run in the notch, outside this
         // window, so nothing else prompts a re-check once one closes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
         }
@@ -84,13 +94,13 @@ struct CameraSettingsPage: View {
                         .strokeBorder(SettingsMetrics.rowBorder, lineWidth: SettingsMetrics.rowBorderWidth)
                 )
 
-            if isPreviewShown, let error = previewCamera?.errorMessage {
+            if isPreviewShown, let error = previewErrorMessage {
                 SettingsCaption(text: error)
             }
         }
-        .onChange(of: settings.defaultCameraID) { restartPreview() }
-        .onChange(of: settings.builtInDisplayCameraID) { restartPreview() }
-        .onChange(of: settings.externalDisplayCameraID) { restartPreview() }
+        .onChangeCompat(of: settings.defaultCameraID) { restartPreview() }
+        .onChangeCompat(of: settings.builtInDisplayCameraID) { restartPreview() }
+        .onChangeCompat(of: settings.externalDisplayCameraID) { restartPreview() }
     }
 
     /// Live feed, or a placeholder until "Show preview" is tapped — opening
@@ -99,10 +109,13 @@ struct CameraSettingsPage: View {
     private var previewArea: some View {
         if isPreviewShown, let previewCamera {
             CameraPreviewView(session: previewCamera.session, faces: [])
+                // Ventura port: see `previewErrorMessage`. Subscribed for exactly as long as the preview is shown
+                // (when the caption can show); `@Published` replays the current value on subscribe.
+                .onReceive(previewCamera.$errorMessage) { previewErrorMessage = $0 }
         } else {
             ZStack {
                 SettingsMetrics.rowColor
-                SettingsPrimaryButton(title: "Show preview", action: showPreview)
+                SettingsPrimaryButton(title: "Show preview", action: { showPreview() })
             }
         }
     }
@@ -118,6 +131,8 @@ struct CameraSettingsPage: View {
         guard isPreviewShown else { return }
         previewCamera?.stop()
         isPreviewShown = false
+        // Ventura port: the mirror stops following once the preview is gone; re-seeded on the next show.
+        previewErrorMessage = nil
     }
 
     /// `CameraManager` only re-resolves its device on `start()`, so restart

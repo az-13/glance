@@ -7,6 +7,8 @@
 
 import SwiftUI
 
+// Ventura port: deliberately not `@MainActor` (the port script added it). `Shape` is `Sendable`
+// with a nonisolated `path(in:)`; this is pure geometry with no state to protect.
 private struct CheckmarkShape: Shape {
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -19,6 +21,7 @@ private struct CheckmarkShape: Shape {
     }
 }
 
+@MainActor
 struct AnimatedCheckmark: View {
     var color: Color = GlanceTheme.accent
     var lineWidth: CGFloat = 6

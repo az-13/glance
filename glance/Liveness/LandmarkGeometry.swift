@@ -29,7 +29,7 @@ struct LandmarkPoint {
 
 /// Pure geometry — `nonisolated` so it's callable from the same background
 /// tasks `FaceAligner`/`FaceDetector` already run on.
-nonisolated enum LandmarkGeometry {
+enum LandmarkGeometry {
     /// Vision returns points in bottom-left-origin, y-up; flipped here to top-left/y-down
     /// to match `DetectedFace.boundingBox`.
     static func imagePoints(of region: VNFaceLandmarkRegion2D, imageSize: CGSize) -> [CGPoint] {

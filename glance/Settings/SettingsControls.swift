@@ -23,6 +23,7 @@ enum SettingsTabIcon {
 /// tap. Drop it next to a row's title (see `SettingsRowContent.info`) or
 /// standalone anywhere a setting needs a one-line explanation. `.warning`
 /// swaps the glyph for an amber triangle, for a choice that works but has a catch.
+@MainActor
 struct SettingsInfoButton: View {
     enum Style {
         case info
@@ -57,6 +58,7 @@ struct SettingsInfoButton: View {
 /// One settings row: label (+ optional subtitle) on the leading edge,
 /// arbitrary trailing control. Pill-shaped, 430x50, radius 17, translucent
 /// fill + hairline border.
+@MainActor
 struct SettingsRow<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -76,6 +78,7 @@ struct SettingsRow<Trailing: View>: View {
 }
 
 /// Inner label + trailing control shared by standalone rows and grouped cards.
+@MainActor
 struct SettingsRowContent<Trailing: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -122,6 +125,7 @@ struct SettingsRowContent<Trailing: View>: View {
 /// grows and shrinks with the current selection's text rather than sitting
 /// at a fixed width. Shared by General's "Display on" row and Camera's
 /// per-slot device pickers, so every dropdown in Settings looks the same.
+@MainActor
 struct SettingsMenuPickerPill<MenuContent: View>: View {
     let label: String
     @ViewBuilder var menuContent: () -> MenuContent
@@ -162,6 +166,7 @@ struct SettingsMenuPickerPill<MenuContent: View>: View {
 
 /// Multiple `SettingsRowContent` rows in one card, separated by hairline
 /// dividers that match `rowBorder`.
+@MainActor
 struct SettingsGroup<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -180,6 +185,7 @@ struct SettingsGroup<Content: View>: View {
 
 /// Hairline between rows inside a `SettingsGroup`, inset to line up with
 /// the rows' own text and trailing controls rather than the card's edges.
+@MainActor
 struct SettingsGroupDivider: View {
     var body: some View {
         Rectangle()
@@ -193,6 +199,7 @@ struct SettingsGroupDivider: View {
 /// hand-drawn approximation. Only renders correctly because the window is
 /// `.titled` and can become key — see `WindowConfiguringView.configure`;
 /// a never-key window draws this desaturated and ignores `.tint`.
+@MainActor
 struct GlanceToggle: View {
     @Binding var isOn: Bool
 
@@ -207,6 +214,7 @@ struct GlanceToggle: View {
 
 /// A row combining a title/subtitle with a slider and its live numeric
 /// value — used for the raw threshold controls on the Recognition page.
+@MainActor
 struct SettingsSlider: View {
     let title: String
     var subtitle: String? = nil
@@ -254,6 +262,7 @@ struct SettingsSlider: View {
 
 /// A row pairing a title/subtitle with an action button — used for "Redo
 /// Face Enrollment", "Change Password", etc.
+@MainActor
 struct SettingsActionRow: View {
     let title: String
     var subtitle: String? = nil
@@ -271,6 +280,7 @@ struct SettingsActionRow: View {
 
 /// The un-chromed twin of `SettingsActionRow`, for dropping directly inside
 /// a `SettingsGroup` alongside other rows.
+@MainActor
 struct SettingsActionRowContent: View {
     let title: String
     var subtitle: String? = nil
@@ -287,6 +297,7 @@ struct SettingsActionRowContent: View {
 }
 
 /// The accent pill button both action-row flavors above render.
+@MainActor
 struct SettingsActionButton: View {
     let title: String
     var isDestructive: Bool = false
@@ -313,6 +324,7 @@ struct SettingsActionButton: View {
 /// edge, the currently-selected option's label on the trailing edge, and
 /// the slider itself beneath both. Sized by its content, not
 /// `SettingsMetrics.rowHeight`, since it needs two stacked lines.
+@MainActor
 struct SettingsSteppedSliderRowContent: View {
     let title: String
     let valueLabel: String
@@ -345,6 +357,7 @@ struct SettingsSteppedSliderRowContent: View {
 /// label laid out beneath it instead of a single "current value" readout on
 /// the title line. Used by Recognition's confidence, distance and edge-light
 /// sliders, which snap to three or four named stops.
+@MainActor
 struct SettingsOptionSliderRowContent: View {
     let title: String
     /// One label per stop, left-to-right; the first is leading-aligned, the
@@ -385,6 +398,8 @@ struct SettingsOptionSliderRowContent: View {
 /// only line up for three stops (the middle one at exactly half-way); with
 /// four, the inner labels would sit at 3/8 and 5/8 rather than the stops'
 /// 1/3 and 2/3. The ends stay flush with the track's edges, as before.
+// Ventura port: not `@MainActor` — Swift 5.9 has no isolated conformances, and this value type touches no main-actor
+// state, so it stays nonisolated to satisfy `Layout`'s nonisolated requirements (SwiftUI only calls it on main).
 private struct SliderStopLabelsLayout: Layout {
     /// Half the slider knob's width — how far the first/last stop's centre
     /// sits in from the track's ends.
@@ -422,6 +437,7 @@ private struct SliderStopLabelsLayout: Layout {
 /// filling with red left-to-right as confirmation of progress — used
 /// instead of a confirmation dialog so the commitment is cancellable
 /// mid-hold rather than a single easy-to-reflex click.
+@MainActor
 struct HoldToConfirmButton: View {
     let title: String
     var holdDuration: TimeInterval = 3
@@ -469,6 +485,7 @@ struct HoldToConfirmButton: View {
 /// Standalone accent-filled button matching `SettingsActionRow`'s trailing
 /// button. Used both inside rows (`compact`) and on its own in centered
 /// empty/locked states.
+@MainActor
 struct SettingsPrimaryButton: View {
     let title: String
     var isEnabled: Bool = true
@@ -495,6 +512,7 @@ struct SettingsPrimaryButton: View {
 /// Centered icon + message + primary button — a settings page's "needs
 /// unlocking" or "nothing set up yet" state. Shared by Password and Your
 /// Face rather than each page keeping its own copy.
+@MainActor
 struct SettingsEmptyStateView: View {
     let icon: String
     let message: String
@@ -527,6 +545,7 @@ struct SettingsEmptyStateView: View {
 /// Centered icon + title + subtitle + primary button — a feature's "off" page
 /// that explains what it does before switching it on (today, Places). The
 /// optional `warning` sits above the button, e.g. a missing permission.
+@MainActor
 struct SettingsIntroView: View {
     let icon: String
     let title: String
@@ -586,6 +605,7 @@ struct SettingsIntroView: View {
 ///
 /// If turning on failed because the session key is gone but its encrypted data isn't (a migrated or restored Mac),
 /// "Turn on" can never succeed — so the button becomes "Clear all data", opening the same confirmation as About's row.
+@MainActor
 struct GlanceOffStateView: View {
     let isUnlocking: Bool
     var error: String? = nil
@@ -624,6 +644,7 @@ struct GlanceOffStateView: View {
 
 /// Section caption used above a group of rows on a settings page (distinct
 /// from the sidebar's own section headers).
+@MainActor
 struct SettingsCaption: View {
     let text: String
 
@@ -637,6 +658,7 @@ struct SettingsCaption: View {
 }
 
 /// Left-aligned section title sitting above a settings card.
+@MainActor
 struct SettingsSectionTitle: View {
     let text: String
 
@@ -654,6 +676,7 @@ struct SettingsSectionTitle: View {
 /// A row of `SettingsOptionTile`s with no chrome of its own — the option
 /// picker's equivalent of `SettingsRowContent`. Drop directly inside a
 /// `SettingsGroup`, or wrap in `SettingsOptionCard` for a standalone picker.
+@MainActor
 struct SettingsOptionRow<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -669,6 +692,7 @@ struct SettingsOptionRow<Content: View>: View {
 
 /// `SettingsOptionRow` with its own card chrome, for a picker that stands
 /// alone rather than connecting to a row above it.
+@MainActor
 struct SettingsOptionCard<Content: View>: View {
     @ViewBuilder var content: () -> Content
 
@@ -688,6 +712,7 @@ struct SettingsOptionCard<Content: View>: View {
 /// A title (+ optional subtitle) on the leading edge and a trailing run of
 /// fixed-width `SettingsOptionTile`s — for pickers compact enough to share
 /// a row with their label. Drop directly inside a `SettingsGroup`.
+@MainActor
 struct SettingsLabeledOptionRow<Content: View>: View {
     let title: String
     var subtitle: String? = nil
@@ -731,6 +756,7 @@ struct SettingsLabeledOptionRow<Content: View>: View {
 /// One selectable preview tile: artwork on a filled rounded rect, a label
 /// beneath, and an accent ring when selected. Selection is just a `Bool`, so
 /// this serves single-select and multi-select pickers alike.
+@MainActor
 struct SettingsOptionTile<Preview: View>: View {
     let title: String
     let isSelected: Bool
@@ -827,6 +853,7 @@ struct SettingsOptionTile<Preview: View>: View {
 
 /// Unlock animation picker — connects, inside one `SettingsGroup`, to the
 /// "Show animation" toggle above it (see `GeneralSettingsPage`).
+@MainActor
 struct UnlockAnimationPicker: View {
     @Binding var selection: UnlockAnimationStyle
     var isEnabled: Bool = true
@@ -870,6 +897,7 @@ struct UnlockAnimationPicker: View {
 /// A tile's artwork for one unlock animation style: a black pill (minimal) or
 /// rounded panel (original), each showing the real unlock animation's still
 /// frame. Shared by Settings' `UnlockAnimationPicker` and onboarding.
+@MainActor
 struct UnlockAnimationStylePreview: View {
     let style: UnlockAnimationStyle
 
@@ -904,6 +932,7 @@ struct UnlockAnimationStylePreview: View {
     }
 }
 
+@MainActor
 private struct UnlockStillThumbnail: View {
     var body: some View {
         if let url = Bundle.main.url(forResource: "unlockstatic", withExtension: "png"),
@@ -920,6 +949,7 @@ private struct UnlockStillThumbnail: View {
 /// Liveness depth picker — connects, inside one `SettingsGroup`, to the
 /// "Liveness checks" toggle above it (see `RecognitionSettingsPage`). Same
 /// title-left/tiles-right shape as `UnlockTriggerPicker`.
+@MainActor
 struct LivenessModePicker: View {
     @Binding var selection: LivenessMode
     var isEnabled: Bool = true
@@ -961,6 +991,7 @@ struct LivenessModePicker: View {
 /// `SettingsGroup`, to the "Enable Face Unlock" toggle above it. Tiles
 /// toggle rather than replace, but the last remaining selection is sticky:
 /// with nothing selected the notch would never appear.
+@MainActor
 struct UnlockTriggerPicker: View {
     @Binding var selection: Set<UnlockTrigger>
     var isEnabled: Bool = true
@@ -979,6 +1010,7 @@ struct UnlockTriggerPicker: View {
 
 /// The trigger tiles on their own, for `UnlockTriggerPicker` and onboarding's
 /// Triggers step. Tiles toggle; the last remaining selection is sticky.
+@MainActor
 struct UnlockTriggerTiles: View {
     @Binding var selection: Set<UnlockTrigger>
     /// `nil` shares the available width equally between the tiles.
@@ -1018,6 +1050,7 @@ struct UnlockTriggerTiles: View {
 /// this element (Finder/Mail/Xcode sidebars), reading as a properly light,
 /// neutral glass panel on its own. Both materials still desaturate heavily
 /// against real wallpaper, though, which is what `saturationFilter` restores.
+@MainActor
 struct VisualEffectView: NSViewRepresentable {
     var material: NSVisualEffectView.Material = .sidebar
     var blendingMode: NSVisualEffectView.BlendingMode = .behindWindow
@@ -1064,6 +1097,7 @@ struct VisualEffectView: NSViewRepresentable {
 /// reacting to the user toggling System Settings' appearance while open,
 /// and thins the material's frosted tint for a more transparent window —
 /// see `SettingsMetrics.windowMaterialTintOpacityDark`.
+@MainActor
 final class AppearanceAdaptiveVisualEffectView: NSVisualEffectView {
     var lightFilter: CIFilter?
     var darkFilter: CIFilter?
@@ -1110,7 +1144,7 @@ final class AppearanceAdaptiveVisualEffectView: NSVisualEffectView {
         ]
         windowObservers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.scheduleTintOpacity() }
+                MainActor.assumeIsolatedCompat { self?.scheduleTintOpacity() }
             }
         }
         scheduleTintOpacity()
@@ -1164,6 +1198,7 @@ final class AppearanceAdaptiveVisualEffectView: NSVisualEffectView {
 /// Configures the hosting `NSWindow`'s chrome once it's available: fully
 /// borderless (see `WindowConfiguringView` for why), fixed-size, and
 /// background-draggable since there's no title bar to grab.
+@MainActor
 struct WindowConfigurator: NSViewRepresentable {
     func makeNSView(context: Context) -> WindowConfiguringView {
         WindowConfiguringView()
@@ -1178,6 +1213,7 @@ struct WindowConfigurator: NSViewRepresentable {
 /// Note: no `setFrame`/`setContentSize` on every layout pass — that fights
 /// SwiftUI's resize-to-fit-content pass in a mutual invalidation loop and
 /// can crash. Size is set exactly once, here.
+@MainActor
 final class WindowConfiguringView: NSView {
     private var hasConfigured = false
 

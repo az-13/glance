@@ -14,6 +14,9 @@
 
 import SwiftUI
 
+// Ventura port: deliberately not `@MainActor` (the conversion script added it). `Shape` is `Sendable` with nonisolated
+// `path(in:)` / `animatableData` requirements, and Swift 5.9 has no isolated conformances; this is pure value geometry
+// that touches no main-actor state.
 struct NotchShape: Shape {
     var topRadius: CGFloat
     var bottomRadius: CGFloat

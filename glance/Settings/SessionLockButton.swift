@@ -9,10 +9,15 @@
 
 import SwiftUI
 
+@MainActor
 struct SessionLockButton: View {
-    @Bindable var pocController: POCController
+    @ObservedObject var pocController: POCController
 
     @State private var isUnlocking = false
+    /// Ventura port: upstream's body read `NotchOverlayController.shared.phase` directly and Observation re-rendered the
+    /// button when it changed. Observing the whole controller would re-render this button on every scan update, so only
+    /// `phase` is mirrored here (via its publisher) to drive the same `onChange` below.
+    @State private var notchPhase: NotchOverlayController.Phase = .closed
 
     var body: some View {
         Button(action: toggleSession) {
@@ -21,7 +26,7 @@ struct SessionLockButton: View {
                     .font(.system(size: 12))
                     // `.replace` animates the padlock shackle popping open
                     // where supported; SwiftUI falls back to a crossfade.
-                    .contentTransition(.symbolEffect(.replace))
+                    .sessionLockSymbolSwap()
 
                 Text(label)
                     .font(SettingsMetrics.headerButtonFont)
@@ -49,7 +54,8 @@ struct SessionLockButton: View {
         // than through this pocController, so this doesn't update
         // reactively on its own — refresh after the notch closes, same as
         // every gated page.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
         }
@@ -69,6 +75,19 @@ struct SessionLockButton: View {
         Task {
             await pocController.unlockSession()
             isUnlocking = false
+        }
+    }
+}
+
+private extension View {
+    /// `.symbolEffect(.replace)` content transitions are macOS 14+.
+    @ViewBuilder
+    func sessionLockSymbolSwap() -> some View {
+        if #available(macOS 14.0, *) {
+            contentTransition(.symbolEffect(.replace))
+        } else {
+            // Ventura port: no symbol effects on macOS 13, so the padlock crossfades rather than popping its shackle.
+            contentTransition(.opacity)
         }
     }
 }

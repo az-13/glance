@@ -17,9 +17,16 @@
 
 import SwiftUI
 
+@MainActor
 struct SettingsEasterEggLayer: View {
+    /// Ventura port: deliberately not `@ObservedObject` — that would re-render this layer on every frame of every
+    /// swipe (any `@Published` change fires the object's one `objectWillChange`). Upstream's Observation only tracked
+    /// the two properties read here, so they're mirrored through their own publishers instead, which fire only when
+    /// a peek starts/ends or the egg is released.
     let pager: SettingsPagerModel
     @State private var bursts: [IconBurst] = []
+    /// Mirror of `pager.easterEggPeekEdge`.
+    @State private var peekEdge: HorizontalEdge?
 
     private static let maxConcurrentBursts = 3
 
@@ -29,7 +36,7 @@ struct SettingsEasterEggLayer: View {
                 // Only built while its edge is actually peeking; otherwise
                 // nothing here reads the page offset, so ordinary swipes
                 // don't touch this layer at all.
-                switch pager.easterEggPeekEdge {
+                switch peekEdge {
                 case .leading:
                     EasterEggPeek(pager: pager, edge: .leading)
                         .position(x: 0, y: proxy.size.height / 2)
@@ -44,10 +51,14 @@ struct SettingsEasterEggLayer: View {
                     IconBurstCanvas(bursts: bursts)
                 }
             }
-            .onChange(of: pager.easterEggReleases) {
+            // Ventura port: stands in for `.onChange(of: pager.easterEggReleases)`. `dropFirst` skips the value
+            // replayed on subscribing, so only a new release spawns a burst. `lastEasterEggEdge` is assigned before
+            // `easterEggReleases` is bumped, so `spawnBurst` already sees the new edge.
+            .onReceive(pager.$easterEggReleases.dropFirst()) { _ in
                 spawnBurst(in: proxy.size)
             }
         }
+        .onReceive(pager.$easterEggPeekEdge) { peekEdge = $0 }
         // Closing the window mid-burst drops the icons immediately rather
         // than leaving them to time out.
         .onDisappear { bursts.removeAll() }
@@ -87,8 +98,11 @@ struct SettingsEasterEggLayer: View {
 /// The glance mark poking out of the window's left or right edge while the
 /// pull winds up: it slides further in, grows, and — past halfway — starts to
 /// tremble, harder and harder, like it's about to burst.
+@MainActor
 private struct EasterEggPeek: View {
-    let pager: SettingsPagerModel
+    /// Ventura port: `@ObservedObject` (upstream: a plain `let` tracked by Observation) — the peek follows the
+    /// rubber-banded offset frame by frame while it's on screen, as upstream's did.
+    @ObservedObject var pager: SettingsPagerModel
     let edge: HorizontalEdge
 
     static let iconSize: CGFloat = 34
@@ -181,6 +195,7 @@ private struct IconBurst: Identifiable {
     }
 }
 
+@MainActor
 private struct IconBurstCanvas: View {
     let bursts: [IconBurst]
 

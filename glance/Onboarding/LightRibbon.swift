@@ -12,6 +12,7 @@
 
 import SwiftUI
 
+@MainActor
 struct LightRibbon: View {
     /// Width across the ribbon (perpendicular to travel).
     let thickness: CGFloat

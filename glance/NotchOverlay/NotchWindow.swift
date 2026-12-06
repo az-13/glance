@@ -10,6 +10,7 @@
 import AppKit
 import CoreGraphics
 
+@MainActor
 final class NotchWindow: NSPanel {
     /// Above regular, menu-bar, screen-saver, and assistive overlays. The
     /// shielding level is the highest public Core Graphics window tier;

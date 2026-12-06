@@ -19,7 +19,7 @@ enum SecureFaceStoreError: LocalizedError {
     }
 }
 
-nonisolated enum SecureFaceStore {
+enum SecureFaceStore {
     /// Distinct filename/extension so plaintext can never be mistaken for ciphertext.
     private static let fileURL: URL = {
         let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -31,6 +31,12 @@ nonisolated enum SecureFaceStore {
     /// True if a store exists on disk, regardless of whether the session is currently unlocked enough to read it.
     static var exists: Bool {
         FileManager.default.fileExists(atPath: fileURL.path)
+    }
+
+    /// Ventura port: the encrypted file as stored, so `SecureCredentialManager.unlockSession` can check that a session key
+    /// read from the login keychain really opens it before adopting that key. `nil` if there is no file or it can't be read.
+    static func storedCiphertext() -> Data? {
+        try? Data(contentsOf: fileURL)
     }
 
     /// Throws `.sessionLocked` rather than returning an empty array, so callers can distinguish "nothing enrolled" from "enrolled, but locked".

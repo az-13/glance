@@ -10,6 +10,7 @@ import SwiftUI
 import AVFoundation
 import AppKit
 
+@MainActor
 struct LoopingVideoView: NSViewRepresentable {
     let resourceName: String
     var pauseBetweenLoops: TimeInterval = 2.0
@@ -25,6 +26,7 @@ struct LoopingVideoView: NSViewRepresentable {
     }
 }
 
+@MainActor
 final class LoopingVideoHostView: NSView {
     private var player: AVPlayer?
     private let playerLayer = AVPlayerLayer()
@@ -77,7 +79,11 @@ final class LoopingVideoHostView: NSView {
             object: item,
             queue: .main
         ) { [weak self] _ in
-            self?.scheduleRestart()
+            // Ventura port: the block is nonisolated in the 14.2 SDK; `queue: .main` already puts
+            // it on the main thread, so assert that and call straight through, as upstream did.
+            MainActor.assumeIsolatedCompat {
+                self?.scheduleRestart()
+            }
         }
 
         newPlayer.seek(to: .zero)

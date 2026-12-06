@@ -11,6 +11,7 @@ import AppKit
 
 /// The primary (accent-filled) or secondary (dark) pill button used for
 /// Next/Back/Confirm across every step.
+@MainActor
 struct PillButton: View {
     enum Style { case primary, secondary }
 
@@ -50,6 +51,7 @@ struct PillButton: View {
 
 /// One row on the Permissions screen: status dot, title/detail, and a Grant
 /// pill that disables once granted.
+@MainActor
 struct PermissionRow: View {
     let title: String
     let detail: String
@@ -101,6 +103,7 @@ struct PermissionRow: View {
 /// and `GeneralSettingsPage.displayPicker`. Stretching that construction to fill the whole
 /// row breaks its internal label layout; left hugging its own content, at the width those
 /// two already prove out, it behaves correctly.
+@MainActor
 struct CameraSelectionPill: View {
     let label: String
     let devices: [CameraDevice]
@@ -146,6 +149,7 @@ struct CameraSelectionPill: View {
 }
 
 /// The password entry field — a pill-shaped `SecureField`.
+@MainActor
 struct PillSecureField: View {
     let placeholder: String
     @Binding var text: String
@@ -154,7 +158,9 @@ struct PillSecureField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        SecureField("", text: $text, prompt: Text(placeholder).foregroundStyle(GlanceTheme.placeholder))
+        // Ventura port: `Text.foregroundStyle(_:)` (returning `Text`) is macOS 14+; with a plain
+        // `Color`, `foregroundColor(_:)` renders identically.
+        SecureField("", text: $text, prompt: Text(placeholder).foregroundColor(GlanceTheme.placeholder))
             .textFieldStyle(.plain)
             .font(GlanceTheme.Font.passwordPlaceholder)
             .foregroundStyle(GlanceTheme.textPrimary)
@@ -171,6 +177,7 @@ struct PillSecureField: View {
 
 /// The plain-text twin of `PillSecureField`, used by the naming step. Same
 /// capsule so the two read as one control family — only the echo differs.
+@MainActor
 struct PillTextField: View {
     let placeholder: String
     @Binding var text: String
@@ -179,7 +186,8 @@ struct PillTextField: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        TextField("", text: $text, prompt: Text(placeholder).foregroundStyle(GlanceTheme.placeholder))
+        // Ventura port: see `PillSecureField`.
+        TextField("", text: $text, prompt: Text(placeholder).foregroundColor(GlanceTheme.placeholder))
             .textFieldStyle(.plain)
             .font(GlanceTheme.Font.passwordPlaceholder)
             .foregroundStyle(GlanceTheme.textPrimary)
@@ -196,6 +204,7 @@ struct PillTextField: View {
 
 /// Makes a notch-hosted field first responder after the step spring finishes. SwiftUI's
 /// `.focused` alone is ignored while the panel is still becoming key.
+@MainActor
 private struct OnboardingFieldFirstResponder: NSViewRepresentable {
     let enabled: Bool
     let onReady: () -> Void
@@ -222,9 +231,10 @@ private struct OnboardingFieldFirstResponder: NSViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator { var didSchedule = false }
+    @MainActor final class Coordinator { var didSchedule = false }
 }
 
+@MainActor
 private func nearestTextField(from view: NSView) -> NSView? {
     var current: NSView? = view.superview
     while let node = current {
@@ -234,6 +244,7 @@ private func nearestTextField(from view: NSView) -> NSView? {
     return nil
 }
 
+@MainActor
 private func firstTextField(in view: NSView) -> NSView? {
     if view is NSTextField { return view }
     for child in view.subviews {

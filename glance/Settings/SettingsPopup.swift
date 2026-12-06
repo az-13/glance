@@ -66,6 +66,7 @@ extension View {
 }
 
 /// Drawn by `SettingsWindowView` over the (faded-out) window content.
+@MainActor
 struct SettingsPopupHost: View {
     let popup: SettingsPopupContent?
 
@@ -79,7 +80,7 @@ struct SettingsPopupHost: View {
                     .onTapGesture(perform: popup.dismiss)
 
                 card(popup)
-                    .transition(PopupCardTransition())
+                    .transition(.popupCard)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -115,11 +116,47 @@ struct SettingsPopupHost: View {
 
 /// The card scales up from slightly smaller while sharpening from a blur and
 /// fading in — and reverses all three on the way out.
+@available(macOS 14.0, *)
+// Ventura port: not `@MainActor` — Swift 5.9 has no isolated conformances, and this value type touches no main-actor
+// state, so it stays nonisolated to satisfy `Transition`'s nonisolated requirements (SwiftUI only calls it on main).
 private struct PopupCardTransition: Transition {
     func body(content: Content, phase: TransitionPhase) -> some View {
         content
             .scaleEffect(phase.isIdentity ? 1 : SettingsMetrics.popupInitialScale)
             .blur(radius: phase.isIdentity ? 0 : SettingsMetrics.popupEntranceBlur)
             .opacity(phase.isIdentity ? 1 : 0)
+    }
+}
+
+private extension AnyTransition {
+    @MainActor
+    static var popupCard: AnyTransition {
+        if #available(macOS 14.0, *) {
+            return AnyTransition(PopupCardTransition())
+        }
+        // Ventura port: the `Transition` protocol is macOS 14+; the same scale/blur/fade as an animatable modifier pair.
+        return .modifier(active: PopupCardModifier(progress: 0), identity: PopupCardModifier(progress: 1))
+    }
+}
+
+/// Ventura port: `PopupCardTransition` for macOS 13. `progress` (0 hidden … 1 shown) is the modifier's
+/// `animatableData`, so the popup animation drives all three effects together.
+// Ventura port: not `@MainActor` — Swift 5.9 has no isolated conformances, and this value type touches no main-actor
+// state, so it stays nonisolated to satisfy `Animatable`'s nonisolated requirements (SwiftUI only calls it on main).
+private struct PopupCardModifier: ViewModifier, Animatable {
+    var progress: CGFloat
+
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(SettingsMetrics.popupInitialScale + (1 - SettingsMetrics.popupInitialScale) * progress)
+            // The popup spring overshoots a little; scale may follow it past 1 as upstream's does, but a blur radius
+            // can't go negative.
+            .blur(radius: max(0, 1 - progress) * SettingsMetrics.popupEntranceBlur)
+            .opacity(Double(min(max(progress, 0), 1)))
     }
 }

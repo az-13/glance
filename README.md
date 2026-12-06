@@ -6,13 +6,20 @@
   <br>
 </h1>
 
-<h3 align="center">Face unlock for your Mac</h3>
+<h3 align="center">Face unlock for your Mac, now supporting macOS 13 and later instead of macOS 15 and later</h3>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-black.svg" alt="MIT License"></a>
-  <img src="https://img.shields.io/badge/macOS-15%2B-black.svg" alt="macOS 15+">
+  <img src="https://img.shields.io/badge/macOS-13%2B-black.svg" alt="macOS 13+">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-black.svg" alt="Swift">
 </p>
+
+> [!NOTE]
+>
+> **This is an unofficial fork.** It ports [jonnyoo/glance](https://github.com/jonnyoo/glance) to macOS 13 Ventura
+> (developed and tested on an Intel Mac). It is maintained by [az-13](https://github.com/az-13) and is not affiliated with
+> or endorsed by Glance's original author. On macOS 15 or later, use the official app from the upstream repository instead.
+> Report problems with this port in this fork's [issues](https://github.com/az-13/glance/issues), not to upstream.
 
 Glance brings the FaceID-like experience of your iPhone to a Mac near you. Unlock your Mac with a glance — no typing, no reaching for the TouchID key. Everything runs on-device using Apple's Vision
 and Core ML frameworks, so your face data and your Mac password never touch the internet. The UI is built into your Macbook's notch with fluid dynamic island like animations.
@@ -37,7 +44,51 @@ https://github.com/user-attachments/assets/e12a840d-4e03-4295-8bb9-c85986caa1b5
 >
 > Glance is a convenience feature, not a security upgrade. Only continue if you accept the tradeoff.
 
-## Installation
+## macOS 13 Ventura / Intel port
+
+This fork builds with **Xcode 15.2** and runs on **macOS 13 Ventura or later**. It was ported for, and tested on, an Intel
+Early-2015 MacBook Pro running Ventura through OpenCore Legacy Patcher (no Touch ID, no notch).
+
+**Build and install**
+
+Building needs Xcode 15.2, which itself needs macOS 13.5 or later (Xcode 15.3 and newer need macOS 14). The app you build
+runs on macOS 13.0 or later. The build is for your own Mac's architecture only (Intel or Apple Silicon), not universal.
+
+```bash
+git clone https://github.com/az-13/glance.git
+cd glance
+scripts/build-ventura.sh
+```
+
+This writes `build/Glance.app` and `build/Glance.dmg`. It signs with your first "Apple Development" certificate if you have
+one, or ad-hoc otherwise (`SIGN_IDENTITY="-"` forces ad-hoc). A stable certificate keeps Camera/Accessibility permission
+and Glance's access to its own keychain items across rebuilds; with ad-hoc signing you grant Camera and Accessibility
+again after every rebuild. Note that an "Apple Development" signature contains your certificate's name, so don't share a
+build signed with it if you'd rather stay anonymous. The Xcode project is generated from `project.yml` by [XcodeGen](https://github.com/yonaskolb/XcodeGen);
+the generated `glance.xcodeproj` is included, so XcodeGen is only needed if you add or remove files.
+
+**What's different from upstream**
+
+- **Credential storage**: the session key lives in your login keychain instead of a Touch ID–bound data-protection keychain
+  item, because that needs a provisioning profile from a paid developer account. Glance still asks for Touch ID or your Mac
+  password (`LAContext`) before using it, and the password and face data are still AES-GCM encrypted under it.
+- **No automatic updates**: Sparkle is removed. Upstream's update feed ships macOS 15-only builds that can't run here. The
+  About page links to this fork instead, and Send Feedback opens this fork's issues.
+- **Face model**: `ArcFace.mlpackage` was re-exported as Core ML spec 7 (macOS 13) — same network and weights, outputs
+  match InsightFace's reference model to a cosine similarity of 0.9998 or better.
+- **Code**: `@Observable` became `ObservableObject`, Swift 6.2 default-MainActor isolation became explicit `@MainActor`, and
+  newer SwiftUI/AppKit APIs have Ventura fallbacks in `glance/Compat/VenturaCompat.swift` and at each call site (marked
+  `// Ventura port:`). A few SF Symbol animations are simple cross-fades on Ventura.
+- **Menu bar**: if you use a menu bar manager (Bartender, Barbee, Ice…), Glance's icon may start in its hidden section.
+- **Gatekeeper**: builds are signed with your Apple Development certificate (or ad-hoc), not notarized. A build you make
+  yourself runs normally; a copy downloaded from elsewhere would be blocked by Gatekeeper, so build it yourself.
+- **Same app identity as upstream**: the bundle ID (`com.jonathan.glance`), keychain items and data folder are upstream's.
+  Don't install this fork next to the official Glance on the same Mac: they would share permissions and settings, and
+  each would find the other's encrypted data unreadable.
+
+Where the rest of this README describes upstream behavior (Touch ID, macOS 15, Xcode 26), the differences above apply.
+
+## Installation (upstream)
 
 **Requirements:**
 
@@ -100,6 +151,11 @@ Your Mac password is stored as encrypted data and is never written to disk in pl
 
 The key is only held in memory while an authorized Glance session is active.
 
+*In this Ventura/Intel fork* the key is a login-keychain item that only Glance can read without a keychain prompt; any
+other app would have to ask, and you would have to approve it. Glance asks for Touch ID or your Mac password
+(`LAContext`) before using the key, but that check is Glance's own, not a keychain access control. Glance only adopts a
+stored key if it opens the data already encrypted under it, so another app can't substitute its own key.
+
 ### Unlock pipeline
 
 Glance won't type your password simply because a face matches. An unlock requires all of the following:
@@ -137,7 +193,10 @@ debug section should appear in the sidebar.
 
 ---
 
-## Building from source
+## Building from source (upstream)
+
+To build this fork on macOS 13, see [macOS 13 Ventura / Intel port](#macos-13-ventura--intel-port) above. Upstream's
+own instructions:
 
 ### Prerequisites
 
@@ -160,9 +219,10 @@ debug section should appear in the sidebar.
 
 ## Contributing
 
-Not currently accepting PRs. Feel free to fork this project.
+Upstream is not currently accepting PRs. Upstream app feedback goes to
+[tryglance.app/feedback](https://tryglance.app/feedback).
 
-App feedback goes to [tryglance.app/feedback](https://tryglance.app/feedback).
+For this Ventura/Intel port, open an issue on [az-13/glance](https://github.com/az-13/glance/issues) instead.
 
 ## Acknowledgements
 
@@ -174,4 +234,6 @@ recognition.
 
 ## License
 
-[MIT](LICENSE) © Jonathan Zhou
+[MIT](LICENSE) © Jonathan Zhou. The Ventura/Intel port's code changes by az-13 are released under the same license.
+`glance/Models/ArcFace.mlpackage` is a conversion of InsightFace's `w600k_mbf` model, as upstream's is, and remains
+subject to InsightFace's own terms.

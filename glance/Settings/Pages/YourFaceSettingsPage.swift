@@ -9,9 +9,16 @@
 
 import SwiftUI
 
+@MainActor
 struct YourFaceSettingsPage: View {
+    /// Only read through `let`s (`faceUnlockCoordinator.pipeline.embedder`), so it needs no observation.
     let environment: AppEnvironment
-    @Bindable private var store = FaceEnrollmentStore.shared
+    @ObservedObject private var store = FaceEnrollmentStore.shared
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change (enrollment capture progress included) — so only `$phase` is followed, and
+    /// `enrollmentFlowIsRunning` and the `onChange` below read this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     @State private var sessionError: String?
     @State private var isUnlocking = false
@@ -42,7 +49,7 @@ struct YourFaceSettingsPage: View {
     /// The notch hosts one flow at a time, so a second Add/Recapture would
     /// swap the content out from under a capture already in progress.
     private var enrollmentFlowIsRunning: Bool {
-        NotchOverlayController.shared.phase == .onboarding
+        notchPhase == .onboarding
     }
 
     var body: some View {
@@ -71,7 +78,8 @@ struct YourFaceSettingsPage: View {
         .onAppear { store.reloadIfUnlocked() }
         // The enrollment flow runs in the notch, outside this view's
         // hierarchy, so nothing else prompts a re-check once it closes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             store.reloadIfUnlocked()
         }
@@ -262,6 +270,7 @@ struct YourFaceSettingsPage: View {
 /// One enrolled person: name pill and switch on the first line, quality
 /// read-out and actions on the second. Built from `SettingsGroup` and the
 /// shared row tokens so it matches every other settings page.
+@MainActor
 private struct IdentityCard: View {
     let identity: FaceIdentity
     let isStale: Bool
@@ -356,6 +365,7 @@ private struct IdentityCard: View {
 /// One tick per stored sample, colored by its band. Reads left-to-right in
 /// capture order (not sorted by score) so a run of red points at the pose
 /// that actually went badly.
+@MainActor
 private struct QualityTickStrip: View {
     let samples: [FaceSample]
 
@@ -397,6 +407,7 @@ private struct QualityTickStrip: View {
 /// Neutral capsule button matching the card's inner pills. Deliberately not
 /// `SettingsPrimaryButton`: this sits next to a destructive action and
 /// shouldn't read as the accent CTA.
+@MainActor
 private struct PillActionButton: View {
     let title: String
     let action: () -> Void
@@ -419,6 +430,7 @@ private struct PillActionButton: View {
 }
 
 /// The circular icon twin of `PillActionButton`, for the delete control.
+@MainActor
 private struct PillIconButton: View {
     let systemImage: String
     let action: () -> Void

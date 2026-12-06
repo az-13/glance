@@ -6,11 +6,13 @@
 import OSLog
 import SwiftUI
 
+@MainActor
 struct GeneralSettingsPage: View {
-    @Bindable var coordinator: FaceUnlockCoordinator
-    @Bindable var pocController: POCController
-    var permissionMonitor: PermissionMonitor
-    @Bindable private var settings = GlanceSettings.shared
+    @ObservedObject var coordinator: FaceUnlockCoordinator
+    @ObservedObject var pocController: POCController
+    /// Ventura port: `@ObservedObject` (upstream: plain `var`, tracked by Observation) — `missing` is read in `body`.
+    @ObservedObject var permissionMonitor: PermissionMonitor
+    @ObservedObject private var settings = GlanceSettings.shared
 
     @State private var launchAtLoginEnabled = LaunchAtLogin.isEnabled
     @State private var launchAtLoginError: String?
@@ -22,6 +24,10 @@ struct GeneralSettingsPage: View {
     @State private var inputMonitoring = SpaceKeyMonitor.inputMonitoringAccess
     @State private var isUnlocking = false
     @State private var sessionError: String?
+    /// Ventura port: mirrors `NotchOverlayController.shared.phase`. Reading it in `body` no longer subscribes now that
+    /// the controller is an `ObservableObject`, and observing the whole controller would also re-render this page for
+    /// every scan/onboarding content change — so only `$phase` is followed, and the `onChange` below reads this.
+    @State private var notchPhase = NotchOverlayController.shared.phase
 
     /// Read from `POCController`, not a local copy — the session can be
     /// auto-locked while this page is visible.
@@ -58,7 +64,8 @@ struct GeneralSettingsPage: View {
         }
         // The password prompt runs in the notch, outside this view's hierarchy,
         // so refresh the session state when that flow finishes.
-        .onChange(of: NotchOverlayController.shared.phase) { _, newPhase in
+        .onReceive(NotchOverlayController.shared.$phase) { notchPhase = $0 }
+        .onChangeCompat(of: notchPhase) { _, newPhase in
             guard newPhase == .closed else { return }
             pocController.refreshCredentialStatus()
         }
@@ -138,7 +145,7 @@ struct GeneralSettingsPage: View {
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 inputMonitoring = SpaceKeyMonitor.inputMonitoringAccess
             }
-            .onChange(of: settings.unlockTriggers) { oldValue, newValue in
+            .onChangeCompat(of: settings.unlockTriggers) { oldValue, newValue in
                 // Only prompt on the transition into selecting "On space".
                 SpaceKeyMonitor.log.info("unlockTriggers changed: old=\(String(describing: oldValue), privacy: .public) new=\(String(describing: newValue), privacy: .public) state=\(String(describing: inputMonitoring), privacy: .public)")
                 if newValue.contains(.onSpace), !oldValue.contains(.onSpace), inputMonitoring != .granted {

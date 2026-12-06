@@ -12,7 +12,7 @@
 @preconcurrency import AVFoundation
 import AppKit
 import CoreImage
-import Observation
+import Combine
 import os
 
 enum CameraPermission {
@@ -31,7 +31,7 @@ struct CameraFrame {
 
 /// A native-resolution crop plus the region of the working frame (`CameraFrame.image`, top-left origin) it covers,
 /// so points measured on the working frame — face landmarks — can be placed on the crop's pixels.
-nonisolated struct RenderedCrop {
+struct RenderedCrop {
     let image: CGImage
     let workingRect: CGRect
 
@@ -50,13 +50,12 @@ nonisolated struct RenderedCrop {
     }
 }
 
-@Observable
 @MainActor
-final class CameraManager: NSObject {
-    private(set) var permission: CameraPermission = .notDetermined
-    private(set) var isRunning: Bool = false
-    private(set) var currentFrame: CameraFrame?
-    private(set) var errorMessage: String?
+final class CameraManager: NSObject, ObservableObject {
+    @Published private(set) var permission: CameraPermission = .notDetermined
+    @Published private(set) var isRunning: Bool = false
+    @Published private(set) var currentFrame: CameraFrame?
+    @Published private(set) var errorMessage: String?
 
     /// Exposed read-only so `CameraPreviewView` can attach a preview layer to the same session.
     let session = AVCaptureSession()
@@ -72,21 +71,21 @@ final class CameraManager: NSObject {
     // MARK: Recovery state
 
     /// What the caller asked for, independent of what the hardware is doing. Recovery only ever restarts toward this.
-    @ObservationIgnored private var wantsRunning = false
+    private var wantsRunning = false
     /// Bumped by every `stop()`; async work started before a stop compares against it and bails.
-    @ObservationIgnored private var runGeneration = 0
+    private var runGeneration = 0
     /// The current input can't be trusted: the Mac slept, the session hit a runtime error, or the device disconnected.
     /// Forces a fresh `AVCaptureDeviceInput` even when the resolved device has the same `uniqueID`.
-    @ObservationIgnored private var inputIsStale = false
-    @ObservationIgnored private var lastFrameAt: ContinuousClock.Instant?
+    private var inputIsStale = false
+    private var lastFrameAt: ContinuousClock.Instant?
     /// When `startRunning()` last returned (it blocks for a while on some Intel cameras), so the watchdog only times the
     /// sensor's warm-up, never a start that is still in progress. nil while a start is pending.
-    @ObservationIgnored private var sessionStartedAt: ContinuousClock.Instant?
+    private var sessionStartedAt: ContinuousClock.Instant?
     /// Reset by a delivered frame, a new `start()`, a wake or a reconnect, so only back-to-back failures count.
-    @ObservationIgnored private var recoveryAttempts = 0
-    @ObservationIgnored private var isRecovering = false
-    @ObservationIgnored private var watchdogTask: Task<Void, Never>?
-    @ObservationIgnored private var observerTokens: [(NotificationCenter, NSObjectProtocol)] = []
+    private var recoveryAttempts = 0
+    private var isRecovering = false
+    private var watchdogTask: Task<Void, Never>?
+    private var observerTokens: [(NotificationCenter, NSObjectProtocol)] = []
 
     /// Covers the first frame, which takes ~1 s on Intel FaceTime cameras, and any later stall.
     private let frameTimeout: Duration = .seconds(3)
@@ -99,12 +98,12 @@ final class CameraManager: NSObject {
     /// Cameras whose highest-resolution format produced no frames — they get a conservative ≤1080p format from then on.
     /// Some webcams list formats they can't stream over the current link (a 4K mode behind a USB 2 hub). Set explicitly
     /// rather than left to the preset, since the device would otherwise keep the format that failed.
-    @ObservationIgnored private var formatOverrideFailedDeviceIDs: Set<String> = []
-    @ObservationIgnored private var currentInputUsesCustomFormat = false
+    private var formatOverrideFailedDeviceIDs: Set<String> = []
+    private var currentInputUsesCustomFormat = false
     /// The device swap in flight, if any. A wake recovery and a fresh `start()` can both reach `reconcileDevice` at once;
     /// the second waits this out, so neither removes the other's input or leaves `currentInput` naming the wrong one.
-    @ObservationIgnored private var deviceSwap: Task<Bool, Never>?
-    @ObservationIgnored private var deviceSwapCount = 0
+    private var deviceSwap: Task<Bool, Never>?
+    private var deviceSwapCount = 0
 
     override init() {
         super.init()
@@ -186,6 +185,8 @@ final class CameraManager: NSObject {
         }
     }
 
+    // Ventura port: plain (not `@Published`) — private bookkeeping no view reads; publishing it would only fire extra
+    // `objectWillChange`s that @Observable never sent to anyone.
     private var isConfigured = false
     private var currentInput: AVCaptureDeviceInput?
 
@@ -452,29 +453,31 @@ final class CameraManager: NSObject {
 
     // MARK: Events
 
+    // Ventura port: the macOS 15 SDK's `AVCaptureSession.runtimeErrorNotification` / `AVCaptureDevice.wasConnectedNotification`
+    // spellings don't exist in the 14.2 SDK; these are the same notifications under their older `Notification.Name` names.
     private func observeSessionAndSystemEvents() {
         let center = NotificationCenter.default
-        observe(center, AVCaptureSession.runtimeErrorNotification, object: session) { manager, note in
+        observe(center, .AVCaptureSessionRuntimeError, object: session) { manager, note in
             let error = note.userInfo?[AVCaptureSessionErrorKey] as? NSError
             Self.log.error("Session runtime error: \(error?.localizedDescription ?? "unknown", privacy: .public) (\(error?.code ?? 0))")
             manager.recover(reason: "runtime error")
         }
-        observe(center, AVCaptureSession.wasInterruptedNotification, object: session) { _, _ in
+        observe(center, .AVCaptureSessionWasInterrupted, object: session) { _, _ in
             // Usually followed by `interruptionEnded`; if not, the watchdog notices the missing frames.
             Self.log.notice("Session interrupted")
         }
-        observe(center, AVCaptureSession.interruptionEndedNotification, object: session) { manager, _ in
+        observe(center, .AVCaptureSessionInterruptionEnded, object: session) { manager, _ in
             Self.log.notice("Session interruption ended")
             guard manager.wantsRunning, !manager.isRecovering else { return }
             manager.startSessionOnQueue()
         }
-        observe(center, AVCaptureDevice.wasDisconnectedNotification, object: nil) { manager, note in
+        observe(center, .AVCaptureDeviceWasDisconnected, object: nil) { manager, note in
             guard let device = note.object as? AVCaptureDevice,
                   device.uniqueID == manager.currentInput?.device.uniqueID else { return }
             Self.log.notice("Camera disconnected: \(device.localizedName, privacy: .public)")
             manager.recover(reason: "device disconnected")
         }
-        observe(center, AVCaptureDevice.wasConnectedNotification, object: nil) { manager, _ in
+        observe(center, .AVCaptureDeviceWasConnected, object: nil) { manager, _ in
             guard manager.wantsRunning else { return }
             let inputIsDead = manager.currentInput.map { !$0.device.isConnected } ?? true
             guard manager.inputIsStale || inputIsDead else { return }
@@ -511,7 +514,7 @@ final class CameraManager: NSObject {
         handler: @escaping @MainActor (CameraManager, Notification) -> Void
     ) {
         let token = center.addObserver(forName: name, object: object, queue: .main) { [weak self] note in
-            MainActor.assumeIsolated {
+            MainActor.assumeIsolatedCompat {
                 guard let self else { return }
                 handler(self, note)
             }
@@ -588,7 +591,9 @@ final class CameraManager: NSObject {
     /// Sample-buffer callbacks arrive on `sessionQueue`, off the main actor; this delegate converts there, then hops back.
     /// Explicitly `nonisolated` (the project defaults to the main actor) since it's handed to the output on `sessionQueue`
     /// and called there. `@unchecked Sendable`: its mutable state is only touched on `sessionQueue`, and `owner` once at init.
-    private nonisolated final class FramePublisher: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    /// Ventura port: Swift 5.9 rejects `nonisolated` on a type; a nested type doesn't inherit the enclosing class's
+    /// `@MainActor`, so it is still nonisolated without the keyword.
+    private final class FramePublisher: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
         weak var owner: CameraManager?
         private let ciContext = CameraManager.makeBackgroundCIContext()
         /// Detection only needs a modest resolution; the live preview renders from the capture session directly and
