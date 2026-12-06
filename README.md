@@ -81,7 +81,8 @@ the generated `glance.xcodeproj` is included, so XcodeGen is only needed if you 
   `// Ventura port:`). A few SF Symbol animations are simple cross-fades on Ventura.
 - **Menu bar**: if you use a menu bar manager (Bartender, Barbee, Ice…), Glance's icon may start in its hidden section.
 - **Gatekeeper**: builds are signed with your Apple Development certificate (or ad-hoc), not notarized. A build you make
-  yourself runs normally; a copy downloaded from elsewhere would be blocked by Gatekeeper, so build it yourself.
+  yourself runs normally. The prebuilt DMG on this fork's [Releases](https://github.com/az-13/glance/releases) page is
+  ad-hoc signed, so macOS blocks its first launch until you allow it (see the release notes).
 - **Same app identity as upstream**: the bundle ID (`com.jonathan.glance`), keychain items and data folder are upstream's.
   Don't install this fork next to the official Glance on the same Mac: they would share permissions and settings, and
   each would find the other's encrypted data unreadable.
